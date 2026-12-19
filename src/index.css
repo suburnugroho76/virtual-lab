@@ -1,0 +1,407 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Chakra Petch", "Plus Jakarta Sans", sans-serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  --color-cyber-void: #040914;
+  --color-cyber-surface: #081224;
+  --color-cyber-panel: #0c1a30;
+  --color-cyber-line: #173452;
+  --color-neon-cyan: #00f0ff;
+  --color-neon-sky: #22d3ee;
+  --color-neon-teal: #06b6d4;
+  --color-neon-amber: #fbbf24;
+  --color-neon-rose: #fb7185;
+  --color-neon-emerald: #34d399;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: #eef5fc;
+    color: #07162a;
+    font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+  }
+
+  html.dark {
+    background-color: #040914;
+    color: #e8f4ff;
+  }
+
+  body {
+    min-height: 100vh;
+    background-color: #eef5fc;
+    color: #07162a;
+    background-image:
+      radial-gradient(ellipse 80% 50% at 50% -15%, rgba(2, 132, 199, 0.14), transparent 65%),
+      linear-gradient(rgba(2, 132, 199, 0.055) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(2, 132, 199, 0.055) 1px, transparent 1px);
+    background-size: 100% 100%, 48px 48px, 48px 48px;
+    background-attachment: fixed;
+    overflow-x: hidden;
+    transition: background-color 240ms ease, color 240ms ease;
+  }
+
+  html.dark body {
+    background-color: #040914;
+    color: #e8f4ff;
+    background-image:
+      radial-gradient(ellipse 80% 50% at 50% -15%, rgba(0, 240, 255, 0.12), transparent 65%),
+      linear-gradient(rgba(0, 240, 255, 0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0, 240, 255, 0.03) 1px, transparent 1px);
+  }
+
+  ::selection {
+    background-color: rgba(6, 182, 212, 0.25);
+    color: #07162a;
+  }
+
+  html.dark ::selection {
+    background-color: rgba(0, 240, 255, 0.28);
+    color: #ffffff;
+  }
+}
+
+/* Primary glowing cyber button */
+.btn-cyber-glow {
+  background: linear-gradient(135deg, #06b6d4 0%, #0284c7 100%);
+  color: #ffffff;
+  border: 1px solid rgba(125, 211, 252, 0.75);
+  box-shadow:
+    0 6px 20px rgba(2, 132, 199, 0.34),
+    0 0 22px rgba(6, 182, 212, 0.25),
+    inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 200ms ease, filter 180ms ease;
+}
+
+.btn-cyber-glow:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+  box-shadow:
+    0 8px 26px rgba(2, 132, 199, 0.46),
+    0 0 34px rgba(6, 182, 212, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+
+html.dark .btn-cyber-glow {
+  background: linear-gradient(135deg, #00e5ff 0%, #0ea5e9 100%);
+  color: #03101d;
+  border: 1px solid rgba(186, 252, 255, 0.7);
+  box-shadow:
+    0 0 18px rgba(0, 240, 255, 0.42),
+    0 0 40px rgba(0, 240, 255, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+
+html.dark .btn-cyber-glow:hover:not(:disabled) {
+  box-shadow:
+    0 0 24px rgba(0, 240, 255, 0.65),
+    0 0 54px rgba(0, 240, 255, 0.26),
+    inset 0 1px 0 rgba(255, 255, 255, 0.75);
+}
+
+.btn-cyber-glow:active:not(:disabled) {
+  transform: translateY(0px) scale(0.985);
+}
+
+/* Amber-coral glowing action for attack trigger */
+.btn-cyber-attack {
+  background: linear-gradient(135deg, #fb923c 0%, #f97316 55%, #ea580c 100%);
+  color: #090d16;
+  border: 1px solid rgba(254, 215, 170, 0.65);
+  box-shadow:
+    0 4px 18px rgba(249, 115, 22, 0.38),
+    0 0 30px rgba(249, 115, 22, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 200ms ease, filter 180ms ease;
+}
+
+.btn-cyber-attack:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+  box-shadow:
+    0 0 26px rgba(249, 115, 22, 0.6),
+    0 0 48px rgba(249, 115, 22, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.65);
+}
+
+.btn-cyber-attack:active:not(:disabled) {
+  transform: translateY(0px) scale(0.985);
+}
+
+/* Outlined cyber button */
+.btn-cyber-outline {
+  background: rgba(255, 255, 255, 0.88);
+  color: #0369a1;
+  border: 1px solid rgba(2, 132, 199, 0.36);
+  box-shadow: 0 2px 10px rgba(2, 132, 199, 0.08);
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1), border-color 180ms ease, background-color 180ms ease, box-shadow 200ms ease, color 180ms ease;
+}
+
+.btn-cyber-outline:hover:not(:disabled) {
+  transform: translateY(-1px);
+  background: #e0f2fe;
+  border-color: rgba(2, 132, 199, 0.72);
+  color: #0c4a6e;
+  box-shadow: 0 4px 16px rgba(2, 132, 199, 0.18);
+}
+
+html.dark .btn-cyber-outline {
+  background: rgba(8, 18, 36, 0.78);
+  color: #7df9ff;
+  border: 1px solid rgba(0, 240, 255, 0.4);
+  box-shadow: inset 0 0 16px rgba(0, 240, 255, 0.06);
+}
+
+html.dark .btn-cyber-outline:hover:not(:disabled) {
+  background: rgba(0, 240, 255, 0.12);
+  border-color: rgba(0, 240, 255, 0.85);
+  color: #ecfeff;
+  box-shadow: 0 0 16px rgba(0, 240, 255, 0.28);
+}
+
+.btn-cyber-outline:active:not(:disabled) {
+  transform: translateY(0px) scale(0.985);
+}
+
+/* Surface panel with clean cyber hairline */
+.cyber-card {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(246, 250, 255, 0.98) 100%);
+  border: 1px solid rgba(2, 132, 199, 0.2);
+  box-shadow: 0 8px 26px rgba(15, 23, 42, 0.06);
+}
+
+html.dark .cyber-card {
+  background: linear-gradient(180deg, rgba(10, 22, 42, 0.92) 0%, rgba(7, 15, 30, 0.96) 100%);
+  border: 1px solid rgba(34, 211, 238, 0.2);
+  box-shadow: none;
+}
+
+.cyber-card-glow {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(241, 248, 255, 0.98) 100%);
+  border: 1px solid rgba(2, 132, 199, 0.28);
+  box-shadow: 0 12px 34px rgba(15, 23, 42, 0.08), 0 0 22px rgba(6, 182, 212, 0.08);
+}
+
+html.dark .cyber-card-glow {
+  background: linear-gradient(180deg, rgba(10, 22, 42, 0.94) 0%, rgba(7, 15, 30, 0.98) 100%);
+  border: 1px solid rgba(0, 240, 255, 0.32);
+  box-shadow: 0 12px 42px rgba(0, 0, 0, 0.42), 0 0 28px rgba(0, 240, 255, 0.07);
+}
+
+/* Active step tab styling */
+.step-tab-active {
+  background: linear-gradient(135deg, rgba(6, 182, 212, 0.16) 0%, rgba(2, 132, 199, 0.12) 100%);
+  border-color: rgba(2, 132, 199, 0.72);
+  color: #073654;
+  box-shadow: 0 4px 14px rgba(2, 132, 199, 0.18);
+}
+
+html.dark .step-tab-active {
+  background: linear-gradient(135deg, rgba(0, 240, 255, 0.2) 0%, rgba(14, 165, 233, 0.16) 100%);
+  border-color: rgba(0, 240, 255, 0.8);
+  color: #ecfeff;
+  box-shadow: 0 0 16px rgba(0, 240, 255, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+/* Immersive page/tab transitions (compositor properties only) */
+@keyframes tabEnter {
+  0% {
+    opacity: 0;
+    transform: translateY(18px) scale(0.988);
+    filter: blur(4px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+}
+
+@keyframes modalEnter {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes backdropEnter {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes toastSlideIn {
+  0% {
+    opacity: 0;
+    transform: translateX(20px) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+@keyframes spinSlow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes spinReverse {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes scanSweep {
+  0%, 100% {
+    transform: translateY(-48px);
+    opacity: 0.25;
+  }
+  50% {
+    transform: translateY(48px);
+    opacity: 0.95;
+  }
+}
+
+@keyframes hudFloat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+.animate-tab-enter {
+  animation: tabEnter 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-modal-enter {
+  animation: modalEnter 280ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-backdrop-enter {
+  animation: backdropEnter 220ms ease both;
+}
+
+.animate-toast-in {
+  animation: toastSlideIn 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.svg-spin-slow {
+  transform-origin: center;
+  animation: spinSlow 28s linear infinite;
+}
+
+.svg-spin-reverse {
+  transform-origin: center;
+  animation: spinReverse 20s linear infinite;
+}
+
+.svg-scan-sweep {
+  animation: scanSweep 3.2s ease-in-out infinite;
+}
+
+.svg-hud-float {
+  animation: hudFloat 4.2s ease-in-out infinite;
+}
+
+/* Custom cyber scrollbar */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: #e2edf8;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #94b8d8;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #0284c7;
+}
+
+html.dark ::-webkit-scrollbar-track {
+  background: #060d1b;
+}
+
+html.dark ::-webkit-scrollbar-thumb {
+  background: #1a3b5c;
+}
+
+html.dark ::-webkit-scrollbar-thumb:hover {
+  background: #00f0ff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-tab-enter,
+  .animate-modal-enter,
+  .animate-backdrop-enter,
+  .animate-toast-in,
+  .svg-spin-slow,
+  .svg-spin-reverse,
+  .svg-scan-sweep,
+  .svg-hud-float {
+    animation: none !important;
+  }
+}
+
+/* Print styles for crisp black-on-white Formal A4 Report */
+@media print {
+  @page {
+    size: A4;
+    margin: 13mm;
+  }
+
+  html,
+  body,
+  html.dark,
+  html.dark body {
+    background: #ffffff !important;
+    background-image: none !important;
+    color: #0f172a !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  #report-container {
+    box-shadow: none !important;
+    border: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: 100% !important;
+    border-radius: 0 !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+
+  .print-break-inside {
+    break-inside: avoid;
+  }
+}

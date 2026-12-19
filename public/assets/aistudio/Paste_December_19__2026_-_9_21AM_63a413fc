@@ -1,0 +1,1894 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lab Maya: Kekuatan Password & Simulasi Brute Force</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'monospace'],
+                    },
+                    colors: {
+                        navy: '#0B1F4D',      // Deep Navy
+                        royal: '#1D4ED8',     // Royal Blue
+                        ocean: '#0284C7',     // Cobalt Cyan
+                        cyan: '#0EA5E9',      // Electric Cyan
+                        vibrant: '#F97316',   // Vibrant Orange
+                        amber: '#F59E0B',     // Warm Amber
+                        pagebg: '#EEF4FB',    // Clean pale blue-gray
+                        terminal: '#0F172A',  // Dark Navy Slate
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Base styling */
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #EEF4FB;
+            color: #0F172A;
+        }
+
+        /* Crisp Hero & Header Gradient */
+        .bg-hero-gradient {
+            background: linear-gradient(135deg, #0B1F4D 0%, #1D4ED8 55%, #0284C7 100%);
+        }
+
+        /* Custom SVG Animations */
+        @keyframes spinSlow {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        @keyframes spinReverse {
+            from { transform: rotate(360deg); }
+            to { transform: rotate(0deg); }
+        }
+        @keyframes scanLine {
+            0%, 100% { transform: translateY(-26px); opacity: 0.35; }
+            50% { transform: translateY(26px); opacity: 1; }
+        }
+        @keyframes floatGentle {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-4px); }
+        }
+
+        .svg-spin-slow {
+            transform-origin: 180px 115px;
+            animation: spinSlow 24s linear infinite;
+        }
+        .svg-spin-reverse {
+            transform-origin: 180px 115px;
+            animation: spinReverse 18s linear infinite;
+        }
+        .svg-scan-line {
+            animation: scanLine 2.8s ease-in-out infinite;
+        }
+        .svg-float {
+            animation: floatGentle 3.8s ease-in-out infinite;
+        }
+
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #EEF4FB;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #94A3B8;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #1D4ED8;
+        }
+
+        /* Print styles for Formal A4 Report */
+        @media print {
+            @page {
+                size: A4;
+                margin: 14mm;
+            }
+            body {
+                background-color: #FFFFFF !important;
+                color: #0F172A !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+            .no-print {
+                display: none !important;
+            }
+            #report-container {
+                box-shadow: none !important;
+                border: none !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                max-width: 100% !important;
+            }
+            .print-break-inside {
+                break-inside: avoid;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col bg-pagebg text-slate-900 antialiased selection:bg-sky-200 selection:text-navy">
+
+    <!-- Toast Notification Container (No alert() used) -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 no-print pointer-events-none"></div>
+
+    <!-- ========================================================= -->
+    <!-- HEADER & IDENTITAS SISWA                                  -->
+    <!-- ========================================================= -->
+    <header class="sticky top-0 z-30 shadow-md no-print">
+        <!-- Top Vibrant Gradient Bar -->
+        <div class="bg-hero-gradient text-white">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
+                <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+                    <div class="flex items-center gap-3.5">
+                        <div class="w-11 h-11 rounded-xl bg-vibrant text-white shadow-md shadow-orange-950/30 flex items-center justify-center shrink-0 border border-orange-300/40">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <h1 class="text-base sm:text-lg font-extrabold text-white leading-tight tracking-tight">
+                                Lab Maya: Kekuatan Password &amp; Simulasi Brute Force
+                            </h1>
+                            <p class="text-xs text-sky-100 font-medium mt-0.5">
+                                Laboratorium Virtual Informatika &bull; Fase D &bull; SMP Negeri 1 Purbalingga (2027)
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-2.5 self-start md:self-auto">
+                        <span id="header-progress-badge" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-white/15 text-white border border-white/25 backdrop-blur-sm">
+                            0/4 Kategori Tercatat
+                        </span>
+                        <button onclick="openInfoModal('profil')"
+                            class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold text-white bg-vibrant hover:bg-orange-600 shadow-sm transition">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                            </svg>
+                            <span>Kredit &amp; Pustaka</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Crisp White Sub-bar: Student Identity & 5-Step Navigation -->
+        <div class="bg-white border-b border-slate-300">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 space-y-2.5">
+                <!-- Student Identity Inputs -->
+                <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+                    <span class="text-[11px] font-extrabold uppercase tracking-wider text-navy shrink-0">Identitas Siswa:</span>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 flex-1">
+                        <input type="text" id="student-name" placeholder="Nama Lengkap..."
+                            class="w-full text-xs sm:text-sm px-3 py-1.5 rounded-lg border border-slate-300 bg-slate-50 focus:bg-white focus:border-royal focus:ring-2 focus:ring-sky-200 outline-none transition text-slate-900 placeholder:text-slate-400"
+                            oninput="updateStudentInfo()">
+                        <input type="text" id="student-class" placeholder="Kelas (misal: VIII-A)"
+                            class="w-full text-xs sm:text-sm px-3 py-1.5 rounded-lg border border-slate-300 bg-slate-50 focus:bg-white focus:border-royal focus:ring-2 focus:ring-sky-200 outline-none transition text-slate-900 placeholder:text-slate-400"
+                            oninput="updateStudentInfo()">
+                        <input type="text" id="student-group" placeholder="No. Absen / Kelompok"
+                            class="w-full text-xs sm:text-sm px-3 py-1.5 rounded-lg border border-slate-300 bg-slate-50 focus:bg-white focus:border-royal focus:ring-2 focus:ring-sky-200 outline-none transition text-slate-900 placeholder:text-slate-400"
+                            oninput="updateStudentInfo()">
+                    </div>
+                </div>
+
+                <!-- 5-Step Inquiry Navigation -->
+                <nav aria-label="Tahapan Inkuiri" class="pt-2 border-t border-slate-200 overflow-x-auto">
+                    <ol id="step-nav" class="flex items-center justify-between min-w-[640px] gap-2">
+                        <!-- Rendered dynamically -->
+                    </ol>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <!-- ========================================================= -->
+    <!-- MAIN CONTENT AREA                                         -->
+    <!-- ========================================================= -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+        <!-- ===================================================== -->
+        <!-- TAB 1: BERANDA & HIPOTESIS AWAL                       -->
+        <!-- ===================================================== -->
+        <section id="step-1" class="step-section space-y-6">
+            <!-- High-Contrast Hero Banner -->
+            <div class="bg-white rounded-2xl border border-slate-300 shadow-md overflow-hidden">
+                <div class="bg-hero-gradient text-white p-6 sm:p-8 lg:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                    <!-- Left Copy -->
+                    <div class="lg:col-span-7 space-y-4">
+                        <div class="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider px-3 py-1 rounded-full bg-amber/20 text-amber-300 border border-amber/50">
+                            <span class="w-2 h-2 rounded-full bg-vibrant"></span>
+                            Eksplorasi Keamanan Siber &bull; Fase D
+                        </div>
+                        <h2 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-white tracking-tight leading-tight">
+                            Seberapa Kuat Kata Sandimu Menghadapi <span class="text-amber-300">Mesin Peretas?</span>
+                        </h2>
+                        <p class="text-sm sm:text-base text-sky-100 leading-relaxed">
+                            Setiap akun digital dilindungi oleh kata sandi. Melalui laboratorium virtual ini, kamu akan menguji berbagai kombinasi password secara langsung, mengamati cara kerja serangan <em>Brute Force</em> dan <em>Dictionary Attack</em>, serta membuktikan konsep matematika di balik keamanan informasi.
+                        </p>
+                        <div class="flex flex-wrap gap-2 pt-1 text-xs font-mono font-bold">
+                            <span class="px-2.5 py-1 rounded-lg bg-white/15 border border-white/25 text-white">Kombinasi N<sup>L</sup></span>
+                            <span class="px-2.5 py-1 rounded-lg bg-sky-400/25 border border-sky-300/40 text-sky-100">Entropi E = L &times; log<sub>2</sub>(N)</span>
+                            <span class="px-2.5 py-1 rounded-lg bg-vibrant/90 border border-orange-300/50 text-white">Brute Force</span>
+                            <span class="px-2.5 py-1 rounded-lg bg-amber/90 border border-amber-200/50 text-navy">Dictionary Attack</span>
+                        </div>
+                    </div>
+
+                    <!-- Right: Custom Animated SVG (Cobalt Blue, Cyan, Orange, White) -->
+                    <div class="lg:col-span-5 flex justify-center">
+                        <div class="w-full max-w-[380px] rounded-2xl bg-navy/60 border border-sky-300/30 p-3.5 shadow-inner">
+                            <svg viewBox="0 0 360 230" class="w-full h-auto" role="img" aria-label="Ilustrasi Perisai Keamanan Password dan Cincin Karakter">
+                                <rect x="8" y="8" width="344" height="214" rx="16" fill="#0F172A" stroke="#38BDF8" stroke-opacity="0.35" stroke-width="1.5"/>
+                                <circle cx="180" cy="115" r="88" fill="#1D4ED8" fill-opacity="0.18"/>
+
+                                <!-- Outer Rotating Character Ring -->
+                                <g class="svg-spin-slow">
+                                    <circle cx="180" cy="115" r="78" fill="none" stroke="#38BDF8" stroke-width="1.8" stroke-dasharray="6 8"/>
+                                    <text x="180" y="30" text-anchor="middle" fill="#FFFFFF" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">A-Z</text>
+                                    <text x="265" y="119" text-anchor="middle" fill="#38BDF8" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">0-9</text>
+                                    <text x="180" y="206" text-anchor="middle" fill="#F97316" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">#@!</text>
+                                    <text x="95" y="119" text-anchor="middle" fill="#FBBF24" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">a-z</text>
+                                </g>
+
+                                <!-- Inner Reverse Rotating Ring -->
+                                <g class="svg-spin-reverse">
+                                    <circle cx="180" cy="115" r="58" fill="none" stroke="#F97316" stroke-width="1.6" stroke-dasharray="12 8"/>
+                                </g>
+
+                                <!-- Crisp Telemetry Labels -->
+                                <g font-family="JetBrains Mono, monospace" font-size="9" font-weight="700">
+                                    <rect x="18" y="24" width="78" height="20" rx="6" fill="#F97316"/>
+                                    <text x="57" y="37" text-anchor="middle" fill="#FFFFFF">a@9! (26b)</text>
+
+                                    <rect x="260" y="24" width="82" height="20" rx="6" fill="#0EA5E9"/>
+                                    <text x="301" y="37" text-anchor="middle" fill="#FFFFFF">N^L = 94^12</text>
+
+                                    <rect x="18" y="186" width="78" height="20" rx="6" fill="#1D4ED8"/>
+                                    <text x="57" y="199" text-anchor="middle" fill="#FFFFFF">10^9 / dtk</text>
+
+                                    <rect x="260" y="186" width="82" height="20" rx="6" fill="#F59E0B"/>
+                                    <text x="301" y="199" text-anchor="middle" fill="#0B1F4D">ENTROPI</text>
+                                </g>
+
+                                <!-- Floating Shield & Padlock -->
+                                <g class="svg-float">
+                                    <path d="M180 56 L224 72 V111 C224 141 204 162 180 173 C156 162 136 141 136 111 V72 Z"
+                                          fill="#1D4ED8" stroke="#38BDF8" stroke-width="2.5"/>
+                                    <!-- Padlock Shackle -->
+                                    <path d="M168 107 V95 C168 88 173 83 180 83 C187 83 192 88 192 95 V107"
+                                          fill="none" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round"/>
+                                    <!-- Padlock Body -->
+                                    <rect x="160" y="106" width="40" height="31" rx="6" fill="#0B1F4D" stroke="#FBBF24" stroke-width="1.8"/>
+                                    <!-- Keyhole -->
+                                    <circle cx="180" cy="118" r="4" fill="#F97316"/>
+                                    <rect x="178.5" y="120" width="3" height="8.5" rx="1.5" fill="#F97316"/>
+                                </g>
+
+                                <!-- Animated Scanner Line -->
+                                <rect x="134" y="114" width="92" height="2.8" rx="1.4" fill="#38BDF8" class="svg-scan-line"/>
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tujuan Pembelajaran (CP Informatika Fase D 2025) -->
+                <div class="px-6 sm:px-8 lg:px-10 py-6 bg-slate-50 border-b border-slate-200">
+                    <div class="mb-4">
+                        <h3 class="font-extrabold text-navy text-base sm:text-lg">
+                            Tujuan Pembelajaran (CP Informatika Fase D 2025)
+                        </h3>
+                        <p class="text-xs text-slate-600 mt-0.5">
+                            Keputusan Kepala BSKAP Kemendikdasmen No. 046/H/KR/2025 &bull; Elemen: <strong class="text-royal">Literasi Digital (Keamanan Informasi)</strong> &amp; <strong class="text-ocean">Berpikir Komputasional</strong>
+                        </p>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs sm:text-sm text-slate-700">
+                        <div class="p-4 rounded-xl bg-white border border-slate-200 shadow-sm">
+                            <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-royal text-white font-extrabold text-xs mb-2.5">1</span>
+                            <p class="leading-relaxed">Menganalisis pengaruh panjang karakter (<strong class="text-navy">L</strong>) dan variasi jenis karakter (<strong class="text-navy">N</strong>) terhadap ruang kombinasi (<strong class="text-navy">N<sup>L</sup></strong>), entropi, dan ketahanan kata sandi.</p>
+                        </div>
+                        <div class="p-4 rounded-xl bg-white border border-slate-200 shadow-sm">
+                            <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-cyan text-white font-extrabold text-xs mb-2.5">2</span>
+                            <p class="leading-relaxed">Menguji dan membandingkan estimasi waktu peretasan berbagai kategori kata sandi pada perangkat komputasi yang berbeda melalui simulasi <em>Brute Force</em>.</p>
+                        </div>
+                        <div class="p-4 rounded-xl bg-white border border-slate-200 shadow-sm">
+                            <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-vibrant text-white font-extrabold text-xs mb-2.5">3</span>
+                            <p class="leading-relaxed">Merumuskan aturan praktis pembuatan kata sandi yang kuat untuk menjaga privasi dan keamanan akun digital sehari-hari.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Aktivitas Dugaan / Hipotesis Awal -->
+                <div class="p-6 sm:p-8 lg:p-10 space-y-5">
+                    <div>
+                        <span class="inline-block text-[11px] font-extrabold uppercase tracking-wider px-3 py-1 rounded-md bg-orange-100 text-orange-800 border border-orange-300">
+                            Aktivitas 1 &bull; Dugaan / Hipotesis Awal
+                        </span>
+                        <h3 class="text-lg sm:text-xl font-extrabold text-navy mt-2">
+                            Menurut dugaan awalmu, manakah kata sandi yang lebih kuat terhadap serangan Brute Force?
+                        </h3>
+                        <p class="text-sm text-slate-600 mt-1">
+                            Pilih salah satu opsi di bawah ini dan tuliskan alasanmu sebelum membuktikannya di Ruang Eksperimen.
+                        </p>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <label class="flex items-start gap-3.5 p-4 rounded-xl bg-slate-50 border-2 border-slate-200 cursor-pointer hover:border-cyan transition has-[:checked]:border-royal has-[:checked]:bg-blue-50">
+                            <input type="radio" name="hyp-q1" value="A" class="mt-1 accent-[#1D4ED8]" onchange="saveHypothesis()">
+                            <span class="text-sm text-slate-700">
+                                <strong class="block text-navy text-base">(A) Password pendek dengan simbol rumit</strong>
+                                Contoh: <code class="font-mono text-xs bg-white border border-slate-300 px-1.5 py-0.5 rounded font-bold text-vibrant">a@9!</code> (4 karakter campuran huruf, angka, dan simbol)
+                            </span>
+                        </label>
+                        <label class="flex items-start gap-3.5 p-4 rounded-xl bg-slate-50 border-2 border-slate-200 cursor-pointer hover:border-cyan transition has-[:checked]:border-royal has-[:checked]:bg-blue-50">
+                            <input type="radio" name="hyp-q1" value="B" class="mt-1 accent-[#1D4ED8]" onchange="saveHypothesis()">
+                            <span class="text-sm text-slate-700">
+                                <strong class="block text-navy text-base">(B) Password panjang huruf kecil saja</strong>
+                                Contoh: <code class="font-mono text-xs bg-white border border-slate-300 px-1.5 py-0.5 rounded font-bold text-ocean">kucingtidur</code> (11 karakter huruf kecil a–z)
+                            </span>
+                        </label>
+                    </div>
+
+                    <div>
+                        <label for="hyp-reason" class="block text-xs font-extrabold uppercase tracking-wider text-navy mb-1.5">
+                            Alasan Dugaan Awalmu
+                        </label>
+                        <textarea id="hyp-reason" rows="3"
+                            placeholder="Tuliskan alasanmu di sini... (misal: Saya memilih opsi B karena meskipun hanya huruf kecil, panjangnya 11 karakter sehingga kombinasinya jauh lebih banyak...)"
+                            class="w-full rounded-xl border border-slate-300 bg-slate-50 focus:bg-white p-3.5 text-sm text-slate-900 focus:border-royal focus:ring-2 focus:ring-sky-200 outline-none transition"
+                            oninput="saveHypothesis()"></textarea>
+                    </div>
+
+                    <div class="pt-2 flex flex-col sm:flex-row items-center justify-between gap-3">
+                        <button onclick="goToStep(2)" class="w-full sm:w-auto px-5 py-2.5 rounded-xl border-2 border-royal text-royal hover:bg-blue-50 font-bold text-sm transition">
+                            Pelajari Materi &amp; Konsep &rarr;
+                        </button>
+                        <button onclick="goToStep(3)" class="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-vibrant hover:bg-orange-600 text-white font-bold text-sm shadow-sm transition">
+                            Langsung ke Ruang Eksperimen &rarr;
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================== -->
+        <!-- TAB 2: MATERI & KONSEP                                -->
+        <!-- ===================================================== -->
+        <section id="step-2" class="step-section hidden space-y-6">
+            <div class="bg-white rounded-2xl border border-slate-300 p-6 sm:p-8 shadow-md">
+                <span class="inline-block text-[11px] font-extrabold uppercase tracking-wider px-3 py-1 rounded-md bg-sky-100 text-ocean border border-sky-300">
+                    Tahap 2 &bull; Landasan Teori
+                </span>
+                <h2 class="text-2xl font-extrabold text-navy mt-2">Konsep Matematika Keamanan Password</h2>
+                <p class="text-sm text-slate-600 mt-1.5 max-w-3xl leading-relaxed">
+                    Kekuatan sebuah kata sandi tidak dinilai dari seberapa "aneh" kelihatannya bagi manusia, melainkan dari seberapa besar <strong class="text-navy">ruang kombinasi</strong> dan <strong class="text-navy">entropi</strong> yang harus dipecahkan oleh komputer.
+                </p>
+
+                <!-- 3 Concept Cards -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-5 mt-6">
+                    <!-- Rumus N^L -->
+                    <div class="p-5 rounded-xl bg-slate-50 border border-slate-200 flex flex-col justify-between">
+                        <div>
+                            <div class="w-11 h-11 rounded-xl bg-royal text-white font-mono font-bold text-sm flex items-center justify-center mb-3 shadow-sm">
+                                N<sup>L</sup>
+                            </div>
+                            <h3 class="font-extrabold text-navy text-base">Ruang Kunci (N<sup>L</sup>)</h3>
+                            <p class="text-xs sm:text-sm text-slate-600 mt-1.5 leading-relaxed">
+                                Total kemungkinan kata sandi dihitung dari jumlah himpunan karakter (<strong class="text-navy">N</strong>) dipangkatkan panjang karakter (<strong class="text-navy">L</strong>).
+                            </p>
+                        </div>
+                        <div class="mt-4 p-3 rounded-lg bg-white border border-slate-200 font-mono text-xs text-slate-800 space-y-1">
+                            <div>&bull; Angka (0–9) &rarr; <strong class="text-royal">N = 10</strong></div>
+                            <div>&bull; Huruf kecil (a–z) &rarr; <strong class="text-royal">N = 26</strong></div>
+                            <div>&bull; Huruf besar (A–Z) &rarr; <strong class="text-royal">N = 26</strong></div>
+                            <div>&bull; Simbol (!@#...) &rarr; <strong class="text-royal">N = 32</strong></div>
+                        </div>
+                    </div>
+
+                    <!-- Entropi -->
+                    <div class="p-5 rounded-xl bg-slate-50 border border-slate-200 flex flex-col justify-between">
+                        <div>
+                            <div class="w-11 h-11 rounded-xl bg-cyan text-white font-mono font-bold text-xs flex items-center justify-center mb-3 shadow-sm">
+                                BIT
+                            </div>
+                            <h3 class="font-extrabold text-navy text-base">Entropi Password (E)</h3>
+                            <p class="text-xs sm:text-sm text-slate-600 mt-1.5 leading-relaxed">
+                                Mengukur tingkat ketidakpastian password dalam satuan <em>bit</em>: <strong class="text-navy">E = L &times; log<sub>2</sub>(N)</strong>.
+                            </p>
+                        </div>
+                        <div class="mt-4 p-3 rounded-lg bg-white border border-slate-200 text-xs space-y-1.5">
+                            <div class="flex justify-between items-center"><span class="font-bold text-white bg-red-500 px-2 py-0.5 rounded">&lt; 36 bit</span><span class="text-slate-700 font-medium">Sangat Lemah / Lemah</span></div>
+                            <div class="flex justify-between items-center"><span class="font-bold text-white bg-amber px-2 py-0.5 rounded">36 – 59 bit</span><span class="text-slate-700 font-medium">Sedang</span></div>
+                            <div class="flex justify-between items-center"><span class="font-bold text-white bg-emerald-500 px-2 py-0.5 rounded">60 – 79 bit</span><span class="text-slate-700 font-medium">Kuat</span></div>
+                            <div class="flex justify-between items-center"><span class="font-bold text-white bg-ocean px-2 py-0.5 rounded">&ge; 80 bit</span><span class="text-slate-700 font-medium">Sangat Kuat</span></div>
+                        </div>
+                    </div>
+
+                    <!-- Brute Force vs Dictionary -->
+                    <div class="p-5 rounded-xl bg-slate-50 border border-slate-200 flex flex-col justify-between">
+                        <div>
+                            <div class="w-11 h-11 rounded-xl bg-vibrant text-white font-mono font-bold text-xs flex items-center justify-center mb-3 shadow-sm">
+                                VS
+                            </div>
+                            <h3 class="font-extrabold text-navy text-base">Brute Force vs. Dictionary</h3>
+                            <p class="text-xs sm:text-sm text-slate-600 mt-1.5 leading-relaxed">
+                                <strong class="text-navy">Brute Force</strong> mencoba semua kombinasi satu per satu. <strong class="text-navy">Dictionary Attack</strong> langsung menebak daftar kata umum &amp; tanggal lahir sehingga jebol dalam hitungan milidetik.
+                            </p>
+                        </div>
+                        <div class="mt-4 p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-900">
+                            <strong>Contoh rentan Dictionary:</strong> <code class="font-mono font-bold">123456</code>, <code class="font-mono font-bold">password</code>, <code class="font-mono font-bold">qwerty</code>, <code class="font-mono font-bold">admin</code>, atau tanggal lahir.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Hardware Speed Comparison Table -->
+            <div class="bg-white rounded-2xl border border-slate-300 p-6 sm:p-8 shadow-md">
+                <h3 class="font-extrabold text-navy text-lg">Perbandingan Kecepatan Perangkat Penyerang</h3>
+                <p class="text-xs sm:text-sm text-slate-600 mt-1">
+                    Estimasi waktu retas sangat dipengaruhi oleh kecepatan perangkat keras yang digunakan penyerang dalam mencoba kombinasi per detik:
+                </p>
+                <div class="overflow-x-auto mt-4">
+                    <table class="w-full text-left border-collapse text-sm">
+                        <thead>
+                            <tr class="bg-navy text-white text-xs uppercase">
+                                <th class="py-3 px-4 font-bold rounded-tl-lg">Jenis Perangkat</th>
+                                <th class="py-3 px-4 font-bold">Kecepatan Tebakan</th>
+                                <th class="py-3 px-4 font-bold">Notasi Ilmiah</th>
+                                <th class="py-3 px-4 font-bold rounded-tr-lg">Keterangan</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-200 text-slate-700 border border-slate-200">
+                            <tr class="hover:bg-slate-50">
+                                <td class="py-3 px-4 font-bold text-navy">PC Biasa (CPU)</td>
+                                <td class="py-3 px-4 font-mono text-ocean font-bold">1 Juta / detik</td>
+                                <td class="py-3 px-4 font-mono">10<sup>6</sup> tebakan/dtk</td>
+                                <td class="py-3 px-4 text-xs">Komputer/laptop standar rumahan atau sekolah.</td>
+                            </tr>
+                            <tr class="hover:bg-slate-50">
+                                <td class="py-3 px-4 font-bold text-navy">GPU Gaming</td>
+                                <td class="py-3 px-4 font-mono text-royal font-bold">1 Miliar / detik</td>
+                                <td class="py-3 px-4 font-mono">10<sup>9</sup> tebakan/dtk</td>
+                                <td class="py-3 px-4 text-xs">Kartu grafis modern yang mampu memproses paralel ribuan inti.</td>
+                            </tr>
+                            <tr class="hover:bg-slate-50">
+                                <td class="py-3 px-4 font-bold text-navy">Superkomputer / Cluster</td>
+                                <td class="py-3 px-4 font-mono text-vibrant font-bold">100 Miliar / detik</td>
+                                <td class="py-3 px-4 font-mono">10<sup>11</sup> tebakan/dtk</td>
+                                <td class="py-3 px-4 text-xs">Gabungan banyak server khusus peretasan berskala besar.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="mt-6 pt-4 border-t border-slate-200 flex items-center justify-between">
+                    <button onclick="goToStep(1)" class="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-bold text-sm transition">
+                        &larr; Kembali ke Beranda
+                    </button>
+                    <button onclick="goToStep(3)" class="px-6 py-2.5 rounded-xl bg-royal hover:bg-navy text-white font-bold text-sm shadow-sm transition">
+                        Lanjut ke Ruang Eksperimen &rarr;
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================== -->
+        <!-- TAB 3: RUANG EKSPERIMEN (SIMULATOR & VISUALIZER)      -->
+        <!-- ===================================================== -->
+        <section id="step-3" class="step-section hidden space-y-6">
+            <!-- Category Selector -->
+            <div class="bg-white rounded-2xl border border-slate-300 p-5 sm:p-6 shadow-md">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                    <div>
+                        <span class="text-[11px] font-extrabold uppercase tracking-wider text-ocean">Tahap 3 &bull; Eksperimen Interaktif</span>
+                        <h2 class="text-lg sm:text-xl font-extrabold text-navy">Pilih Kategori Uji (4 Wajib + 1 Bebas)</h2>
+                    </div>
+                    <button onclick="selectCategory('free')" id="btn-cat-free"
+                        class="self-start sm:self-auto px-3.5 py-1.5 rounded-lg text-xs font-bold border transition">
+                        + Uji Bebas (Eksplorasi)
+                    </button>
+                </div>
+                <div id="category-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    <!-- Rendered dynamically -->
+                </div>
+            </div>
+
+            <!-- Main Experiment Grid -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <!-- LEFT: Input & Metrics -->
+                <div class="lg:col-span-6 space-y-5">
+                    <!-- Input Card -->
+                    <div class="bg-white rounded-2xl border border-slate-300 p-5 sm:p-6 shadow-md space-y-4">
+                        <div class="flex items-center justify-between gap-2">
+                            <div>
+                                <h3 id="active-cat-title" class="font-extrabold text-navy text-base">Kategori 1: Hanya Angka</h3>
+                                <p id="active-cat-desc" class="text-xs text-slate-600 mt-0.5">Target: 4–6 digit angka saja (0–9)</p>
+                            </div>
+                            <button onclick="fillQuickExample()"
+                                class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber/20 hover:bg-amber/35 text-amber-900 font-bold text-xs border border-amber/60 transition">
+                                Isi Contoh Cepat
+                            </button>
+                        </div>
+
+                        <!-- Password Input -->
+                        <div class="relative">
+                            <input type="text" id="password-input" autocomplete="off" spellcheck="false"
+                                placeholder="Ketik password uji di sini..."
+                                class="w-full font-mono text-base sm:text-lg pl-4 pr-12 py-3 rounded-xl border-2 border-slate-300 bg-slate-50 focus:bg-white focus:border-royal focus:ring-2 focus:ring-sky-200 outline-none transition text-navy font-semibold"
+                                oninput="handlePasswordInput()">
+                            <button type="button" onclick="togglePasswordVisibility()" title="Tampilkan / Sembunyikan"
+                                class="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 text-slate-500 hover:text-navy rounded-lg transition">
+                                <svg id="eye-icon-open" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                                </svg>
+                                <svg id="eye-icon-closed" class="w-5 h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"/>
+                                </svg>
+                            </button>
+                        </div>
+
+                        <!-- Composition Indicators -->
+                        <div class="flex flex-wrap gap-2">
+                            <span id="badge-num" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-400 border border-slate-200 transition">0-9 Angka</span>
+                            <span id="badge-lower" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-400 border border-slate-200 transition">a-z Kecil</span>
+                            <span id="badge-upper" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-400 border border-slate-200 transition">A-Z Besar</span>
+                            <span id="badge-sym" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-400 border border-slate-200 transition">!@# Simbol</span>
+                            <span id="badge-len12" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-400 border border-slate-200 transition">&ge;12 Karakter</span>
+                        </div>
+
+                        <!-- Dictionary Attack Warning Box -->
+                        <div id="common-warning" class="hidden p-3.5 rounded-xl bg-red-50 border border-red-300 text-red-900 text-xs leading-relaxed">
+                            <div class="font-extrabold flex items-center gap-1.5 text-red-700">
+                                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                                Peringatan Pola Umum (Dictionary Attack)!
+                            </div>
+                            <p id="common-warning-text" class="mt-1"></p>
+                        </div>
+
+                        <!-- Hardware Selector -->
+                        <div class="pt-3 border-t border-slate-200">
+                            <label for="hardware-select" class="block text-xs font-extrabold text-navy uppercase tracking-wider mb-1.5">
+                                Perangkat Penyerang
+                            </label>
+                            <select id="hardware-select" onchange="handleHardwareChange()"
+                                class="w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-royal outline-none font-bold text-navy">
+                                <option value="pc">PC Biasa — 1 Juta tebakan/detik (10⁶/dtk)</option>
+                                <option value="gpu" selected>GPU Gaming — 1 Miliar tebakan/detik (10⁹/dtk)</option>
+                                <option value="super">Superkomputer — 100 Miliar tebakan/detik (10¹¹/dtk)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Real-Time Metrics Card -->
+                    <div class="bg-white rounded-2xl border border-slate-300 p-5 sm:p-6 shadow-md space-y-4">
+                        <div class="flex items-center justify-between">
+                            <h3 class="font-extrabold text-navy text-xs uppercase tracking-wider">Analisis Matematis Real-Time</h3>
+                            <span id="strength-label" class="text-xs font-bold px-2.5 py-1 rounded-md bg-slate-100 text-slate-500 border border-slate-200">Belum ada input</span>
+                        </div>
+
+                        <!-- Strength Bar -->
+                        <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
+                            <div id="strength-bar" class="h-full w-0 bg-slate-300 transition-all duration-300 rounded-full"></div>
+                        </div>
+
+                        <!-- 4 Metrics -->
+                        <div class="grid grid-cols-2 gap-3">
+                            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                                <div class="text-[11px] font-bold text-slate-500 uppercase">Panjang (L)</div>
+                                <div id="metric-length" class="text-lg font-extrabold text-navy font-mono mt-0.5">0</div>
+                            </div>
+                            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                                <div class="text-[11px] font-bold text-slate-500 uppercase">Ruang Karakter (N)</div>
+                                <div id="metric-charset" class="text-lg font-extrabold text-navy font-mono mt-0.5">0</div>
+                            </div>
+                            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                                <div class="text-[11px] font-bold text-slate-500 uppercase">Kombinasi (N<sup>L</sup>)</div>
+                                <div id="metric-combinations" class="text-base sm:text-lg font-extrabold text-royal font-mono mt-0.5 truncate">-</div>
+                            </div>
+                            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                                <div class="text-[11px] font-bold text-slate-500 uppercase">Entropi (bit)</div>
+                                <div id="metric-entropy" class="text-lg font-extrabold text-ocean font-mono mt-0.5">0 bit</div>
+                            </div>
+                        </div>
+
+                        <!-- Estimated Crack Time Highlight -->
+                        <div class="p-4 rounded-xl bg-hero-gradient text-white flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-sm">
+                            <div>
+                                <div class="text-[11px] font-bold uppercase tracking-wider text-sky-200">Estimasi Waktu Retas</div>
+                                <div id="metric-time" class="text-lg sm:text-xl font-extrabold font-mono text-white mt-0.5">-</div>
+                            </div>
+                            <div id="metric-hardware-note" class="text-[11px] text-amber-300 sm:text-right font-mono font-bold">
+                                @ 1 Miliar/dtk
+                            </div>
+                        </div>
+
+                        <!-- Inline Validation Box (No alert/confirm) -->
+                        <div id="record-validation-box" class="hidden p-3.5 rounded-xl bg-amber-50 border border-amber-400 text-amber-950 text-xs space-y-2">
+                            <p id="record-validation-msg" class="font-semibold"></p>
+                            <div class="flex gap-2">
+                                <button onclick="confirmRecordAnyway()" class="px-3 py-1.5 rounded-lg bg-royal hover:bg-navy text-white font-bold text-xs transition">
+                                    Tetap Catat
+                                </button>
+                                <button onclick="hideValidationBox()" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-800 font-bold text-xs hover:bg-slate-50 transition">
+                                    Ubah Password
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Record Button -->
+                        <button onclick="attemptRecordResult()"
+                            class="w-full py-3 px-4 rounded-xl bg-royal hover:bg-navy text-white font-bold text-sm flex items-center justify-center gap-2 shadow-sm transition">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                            Catat ke Tabel Data
+                        </button>
+                    </div>
+                </div>
+
+                <!-- RIGHT: Cracking Visualizer Terminal (#0F172A) -->
+                <div class="lg:col-span-6 space-y-5">
+                    <div class="bg-terminal rounded-2xl border border-slate-700 shadow-lg overflow-hidden text-white">
+                        <!-- Terminal Header -->
+                        <div class="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between bg-slate-950/60">
+                            <div class="flex items-center gap-2">
+                                <span class="w-3 h-3 rounded-full bg-red-500"></span>
+                                <span class="w-3 h-3 rounded-full bg-amber-400"></span>
+                                <span class="w-3 h-3 rounded-full bg-emerald-400"></span>
+                                <span class="ml-2 font-mono text-xs font-bold text-sky-400">cracking-visualizer.sim</span>
+                            </div>
+                            <span id="sim-status-pill" class="font-mono text-[11px] font-bold px-2.5 py-0.5 rounded-md bg-slate-800 text-sky-300 border border-slate-700">
+                                STANDBY
+                            </span>
+                        </div>
+
+                        <!-- Terminal Body -->
+                        <div class="p-5 sm:p-6 space-y-5">
+                            <!-- Live Guess Display -->
+                            <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-4 text-center space-y-2">
+                                <div class="font-mono text-[11px] uppercase tracking-widest text-sky-400 font-bold">
+                                    Mesin Penebak Kombinasi (Live)
+                                </div>
+                                <div id="sim-guess-display" class="font-mono text-2xl sm:text-3xl font-bold tracking-widest text-white break-all min-h-[40px] flex items-center justify-center">
+                                    [ SIAP DIUJI ]
+                                </div>
+                                <div id="sim-sub-status" class="font-mono text-xs text-slate-400">
+                                    Ketik password lalu tekan tombol "Mulai Simulasi Retas"
+                                </div>
+                            </div>
+
+                            <!-- Live Stats -->
+                            <div class="grid grid-cols-2 gap-3 font-mono">
+                                <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-3">
+                                    <div class="text-[10px] text-sky-400 uppercase font-bold">Percobaan Virtual</div>
+                                    <div id="sim-attempts" class="text-base sm:text-lg font-bold text-white mt-0.5">0</div>
+                                </div>
+                                <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-3">
+                                    <div class="text-[10px] text-amber-400 uppercase font-bold">Progres Ruang Kunci</div>
+                                    <div id="sim-percent" class="text-base sm:text-lg font-bold text-amber-300 mt-0.5">0%</div>
+                                </div>
+                            </div>
+
+                            <!-- Progress Bar -->
+                            <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+                                <div id="sim-progress-bar" class="h-full w-0 bg-sky-400 transition-all duration-150"></div>
+                            </div>
+
+                            <!-- Result Banner -->
+                            <div id="sim-result-banner" class="hidden rounded-xl p-4 border font-mono text-xs leading-relaxed">
+                                <div id="sim-result-title" class="font-bold text-sm mb-1"></div>
+                                <div id="sim-result-desc"></div>
+                            </div>
+
+                            <!-- Log Output -->
+                            <div id="sim-log" class="bg-slate-950 border border-slate-800 rounded-xl p-3.5 font-mono text-[11px] text-sky-300 h-36 overflow-y-auto space-y-1">
+                                <div class="text-slate-400">&gt; Simulator siap. Pilih kategori dan masukkan kata sandi uji.</div>
+                            </div>
+
+                            <!-- Controls -->
+                            <div class="flex flex-col sm:flex-row gap-3">
+                                <button id="btn-start-sim" onclick="startSimulation()"
+                                    class="flex-1 py-3 px-4 rounded-xl bg-vibrant hover:bg-orange-600 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-md transition">
+                                    <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z"/></svg>
+                                    Mulai Simulasi Retas
+                                </button>
+                                <button id="btn-stop-sim" onclick="resetSimulation()"
+                                    class="px-5 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-sm border border-slate-700 transition">
+                                    Hentikan
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Navigation Footer -->
+                    <div class="flex items-center justify-between">
+                        <button onclick="goToStep(2)" class="px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-800 hover:bg-slate-50 font-bold text-sm transition">
+                            &larr; Materi &amp; Konsep
+                        </button>
+                        <button onclick="goToStep(4)" class="px-5 py-2.5 rounded-xl bg-royal hover:bg-navy text-white font-bold text-sm shadow-sm transition">
+                            Tabel Data &amp; Analisis &rarr;
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================== -->
+        <!-- TAB 4: TABEL DATA & ANALISIS                          -->
+        <!-- ===================================================== -->
+        <section id="step-4" class="step-section hidden space-y-6">
+            <!-- Data Table Card -->
+            <div class="bg-white rounded-2xl border border-slate-300 p-5 sm:p-6 shadow-md">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                    <div>
+                        <span class="text-[11px] font-extrabold uppercase tracking-wider text-ocean">Tahap 4 &bull; Pengolahan Data</span>
+                        <h2 class="text-xl font-extrabold text-navy mt-0.5">Tabel Perbandingan Hasil Uji</h2>
+                    </div>
+                    <div class="flex items-center gap-2 self-start sm:self-auto">
+                        <button onclick="resetAllRecords()" class="text-xs font-bold text-red-600 bg-red-50 hover:bg-red-100 px-3 py-2 rounded-lg border border-red-200 transition">
+                            Reset Data
+                        </button>
+                        <button onclick="goToStep(3)" class="text-xs font-bold text-white bg-royal hover:bg-navy px-3.5 py-2 rounded-lg shadow-sm transition">
+                            + Tambah / Ulangi Uji
+                        </button>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-sm">
+                        <thead>
+                            <tr class="bg-navy text-white text-xs uppercase">
+                                <th class="py-3 px-3 font-bold rounded-tl-lg">Kategori</th>
+                                <th class="py-3 px-3 font-bold">Password</th>
+                                <th class="py-3 px-3 font-bold text-center">L</th>
+                                <th class="py-3 px-3 font-bold text-center">N</th>
+                                <th class="py-3 px-3 font-bold text-center">Entropi</th>
+                                <th class="py-3 px-3 font-bold">Perangkat</th>
+                                <th class="py-3 px-3 font-bold">Estimasi Waktu Retas</th>
+                                <th class="py-3 px-3 font-bold text-center">Keamanan</th>
+                                <th class="py-3 px-3 font-bold text-center rounded-tr-lg">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="analysis-table-body" class="divide-y divide-slate-200 border border-slate-200">
+                            <!-- Rendered dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Entropy Bar Chart & Hypothesis Check -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Bar Chart -->
+                <div class="bg-white rounded-2xl border border-slate-300 p-5 sm:p-6 shadow-md">
+                    <h3 class="font-extrabold text-navy text-base">Grafik Batang Perbandingan Entropi (bit)</h3>
+                    <p class="text-xs text-slate-600 mt-0.5">Semakin besar nilai entropi (bit), semakin lama waktu yang dibutuhkan mesin peretas.</p>
+                    <div id="entropy-chart" class="mt-5 space-y-4">
+                        <!-- Rendered dynamically -->
+                    </div>
+                </div>
+
+                <!-- Hypothesis Verification -->
+                <div class="bg-white rounded-2xl border border-slate-300 p-5 sm:p-6 shadow-md space-y-4">
+                    <h3 class="font-extrabold text-navy text-base">Verifikasi Hipotesis Awal</h3>
+                    <div id="hypothesis-reflection" class="space-y-3 text-sm">
+                        <!-- Rendered dynamically -->
+                    </div>
+
+                    <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+                        <div class="text-xs font-extrabold uppercase tracking-wider text-navy">Apakah dugaan awalmu terbukti?</div>
+                        <div class="flex flex-wrap gap-3">
+                            <label class="inline-flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer">
+                                <input type="radio" name="hyp-status" value="Terbukti" class="accent-[#1D4ED8]" onchange="saveConclusion()">
+                                Terbukti sesuai data eksperimen
+                            </label>
+                            <label class="inline-flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer">
+                                <input type="radio" name="hyp-status" value="Tidak Terbukti" class="accent-[#1D4ED8]" onchange="saveConclusion()">
+                                Tidak terbukti (berbeda dari dugaan awal)
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="p-4 rounded-xl bg-sky-50 border border-sky-300 text-xs text-navy leading-relaxed">
+                        <strong class="block mb-1 text-royal">Fakta Matematis (a@9! vs kucingtidur):</strong>
+                        Password <code class="font-mono font-bold text-vibrant">a@9!</code> (4 karakter campuran, N=94) hanya memiliki entropi <strong>26.2 bit</strong> (jebol &lt; 1 milidetik), sedangkan <code class="font-mono font-bold text-ocean">kucingtidur</code> (11 huruf kecil, N=26) memiliki entropi <strong>51.7 bit</strong>. Artinya, <strong>panjang karakter (L)</strong> memberi dampak eksponensial paling besar!
+                    </div>
+                </div>
+            </div>
+
+            <!-- Rules & Conclusion Form -->
+            <div class="bg-white rounded-2xl border border-slate-300 p-5 sm:p-6 shadow-md space-y-4">
+                <div>
+                    <h3 class="font-extrabold text-navy text-base">Perumusan Aturan Password Aman &amp; Kesimpulan</h3>
+                    <p class="text-xs text-slate-600 mt-0.5">Tuliskan minimal 3–4 aturan membuat kata sandi yang aman berdasarkan hasil percobaanmu.</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label for="conclusion-rules" class="block text-xs font-extrabold uppercase tracking-wider text-navy mb-1.5">
+                            Rumuskan Aturan Password Aman (Minimal 3–4 Poin)
+                        </label>
+                        <textarea id="conclusion-rules" rows="4"
+                            placeholder="1. Gunakan panjang minimal 12 karakter...&#10;2. Kombinasikan huruf besar, huruf kecil, angka, dan simbol...&#10;3. Hindari kata umum, nama sendiri, atau tanggal lahir...&#10;4. Gunakan password berbeda untuk setiap akun..."
+                            class="w-full rounded-xl border border-slate-300 bg-slate-50 focus:bg-white p-3.5 text-sm text-slate-900 focus:border-royal focus:ring-2 focus:ring-sky-200 outline-none"
+                            oninput="saveConclusion()"></textarea>
+                    </div>
+                    <div>
+                        <label for="conclusion-summary" class="block text-xs font-extrabold uppercase tracking-wider text-navy mb-1.5">
+                            Kesimpulan Praktikum
+                        </label>
+                        <textarea id="conclusion-summary" rows="4"
+                            placeholder="Tuliskan kesimpulanmu mengenai pengaruh panjang (L), variasi karakter (N), dan kecepatan perangkat terhadap ketahanan kata sandi..."
+                            class="w-full rounded-xl border border-slate-300 bg-slate-50 focus:bg-white p-3.5 text-sm text-slate-900 focus:border-royal focus:ring-2 focus:ring-sky-200 outline-none"
+                            oninput="saveConclusion()"></textarea>
+                    </div>
+                </div>
+
+                <div class="pt-4 border-t border-slate-200 flex items-center justify-between">
+                    <button onclick="goToStep(3)" class="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-bold text-sm transition">
+                        &larr; Kembali ke Eksperimen
+                    </button>
+                    <button onclick="goToStep(5)" class="px-6 py-2.5 rounded-xl bg-vibrant hover:bg-orange-600 text-white font-bold text-sm shadow-sm transition">
+                        Buka Laporan Akhir &rarr;
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================== -->
+        <!-- TAB 5: LAPORAN AKHIR (SIAP CETAK A4 / PDF)            -->
+        <!-- ===================================================== -->
+        <section id="step-5" class="step-section hidden space-y-5">
+            <!-- Print Action Bar -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-300 shadow-md no-print">
+                <div>
+                    <h2 class="font-extrabold text-navy text-base">Pratinjau Laporan Praktikum (A4)</h2>
+                    <p class="text-xs text-slate-600">Pastikan Identitas Siswa, data percobaan, dan kesimpulan sudah lengkap sebelum mencetak.</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="goToStep(4)" class="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-bold text-sm transition">
+                        &larr; Edit Analisis
+                    </button>
+                    <button onclick="window.print()" class="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-royal hover:bg-navy text-white font-bold text-sm shadow-sm transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+                        Cetak / Simpan PDF
+                    </button>
+                </div>
+            </div>
+
+            <!-- Formal A4 Report Document -->
+            <div id="report-container" class="bg-white rounded-2xl border border-slate-300 shadow-md p-6 sm:p-10 max-w-4xl mx-auto space-y-6">
+                <!-- Kop Laporan -->
+                <div class="border-b-2 border-navy pb-4 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                    <div>
+                        <div class="text-[11px] font-extrabold uppercase tracking-widest text-royal">
+                            SMP NEGERI 1 PURBALINGGA &bull; LAPORAN PRAKTIKUM LAB MAYA INFORMATIKA &bull; TAHUN 2027
+                        </div>
+                        <h1 class="text-xl sm:text-2xl font-extrabold text-navy mt-1">
+                            Kekuatan Password &amp; Simulasi Brute Force
+                        </h1>
+                    </div>
+                    <div class="text-xs text-slate-700 sm:text-right space-y-0.5 shrink-0">
+                        <div><strong>Nama Siswa:</strong> <span id="rep-name">-</span></div>
+                        <div><strong>Kelas:</strong> <span id="rep-class">-</span></div>
+                        <div><strong>Absen / Kelompok:</strong> <span id="rep-group">-</span></div>
+                        <div><strong>Tanggal:</strong> <span id="rep-date">-</span></div>
+                    </div>
+                </div>
+
+                <!-- Section A: Hipotesis Awal -->
+                <div class="print-break-inside space-y-1.5">
+                    <h3 class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-navy border-b border-slate-200 pb-1">
+                        A. Hipotesis Awal &amp; Verifikasi
+                    </h3>
+                    <div id="rep-hypothesis" class="text-xs sm:text-sm text-slate-800 space-y-1 pl-1">
+                        <!-- Rendered dynamically -->
+                    </div>
+                </div>
+
+                <!-- Section B: Tabel Hasil Eksperimen -->
+                <div class="print-break-inside space-y-2">
+                    <h3 class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-navy border-b border-slate-200 pb-1">
+                        B. Tabel Hasil Eksperimen
+                    </h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse text-xs border border-slate-300">
+                            <thead>
+                                <tr class="bg-slate-100 text-navy">
+                                    <th class="p-2 border border-slate-300 font-bold">Kategori</th>
+                                    <th class="p-2 border border-slate-300 font-bold">Password</th>
+                                    <th class="p-2 border border-slate-300 font-bold text-center">L</th>
+                                    <th class="p-2 border border-slate-300 font-bold text-center">N</th>
+                                    <th class="p-2 border border-slate-300 font-bold text-center">Entropi</th>
+                                    <th class="p-2 border border-slate-300 font-bold">Estimasi Waktu Retas</th>
+                                    <th class="p-2 border border-slate-300 font-bold text-center">Keamanan</th>
+                                </tr>
+                            </thead>
+                            <tbody id="rep-table-body">
+                                <!-- Rendered dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Section C: Grafik Entropi -->
+                <div class="print-break-inside space-y-2.5">
+                    <h3 class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-navy border-b border-slate-200 pb-1">
+                        C. Grafik Perbandingan Entropi (bit)
+                    </h3>
+                    <div id="rep-entropy-chart" class="space-y-2.5 p-4 rounded-xl bg-slate-50 border border-slate-200">
+                        <!-- Rendered dynamically -->
+                    </div>
+                </div>
+
+                <!-- Section D: Rumusan Aturan & Kesimpulan -->
+                <div class="print-break-inside space-y-2.5">
+                    <h3 class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-navy border-b border-slate-200 pb-1">
+                        D. Rumusan Aturan Password Aman &amp; Kesimpulan
+                    </h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs sm:text-sm">
+                        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                            <div class="font-bold text-navy mb-1">Aturan Membuat Password Aman:</div>
+                            <div id="rep-rules" class="text-slate-800 whitespace-pre-line">-</div>
+                        </div>
+                        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                            <div class="font-bold text-navy mb-1">Kesimpulan Praktikum:</div>
+                            <div id="rep-summary" class="text-slate-800 whitespace-pre-line">-</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Kolom Tanda Tangan -->
+                <div class="pt-6 mt-6 border-t border-slate-200 grid grid-cols-2 gap-6 text-xs text-slate-700 print-break-inside">
+                    <div class="text-center">
+                        <div class="mb-14">Mengetahui,<br>Guru Pengampu Informatika</div>
+                        <div class="font-bold text-navy underline">Subur Agung Nugroho, S.Pd.</div>
+                        <div class="text-[11px] text-slate-500">SMP Negeri 1 Purbalingga</div>
+                    </div>
+                    <div class="text-center">
+                        <div class="mb-14">Purbalingga, <span id="rep-date-short">2027</span><br>Praktikan / Siswa</div>
+                        <div id="rep-sign-name" class="font-bold text-navy border-t border-slate-400 pt-1 inline-block px-8">................................</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ========================================================= -->
+    <!-- FOOTER: KREDIT, PENGEMBANG & DAFTAR PUSTAKA               -->
+    <!-- ========================================================= -->
+    <footer class="bg-white border-t border-slate-300 mt-auto no-print">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div class="text-xs text-slate-600 text-center sm:text-left">
+                <span class="font-extrabold text-navy">&copy; 2027 Subur Agung Nugroho, S.Pd.</span> &bull; SMP Negeri 1 Purbalingga
+            </div>
+            <div class="flex flex-wrap items-center justify-center gap-2">
+                <button onclick="openInfoModal('profil')"
+                    class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold text-royal bg-blue-50 hover:bg-blue-100 border border-blue-200 transition">
+                    Kredit &amp; Pengembang
+                </button>
+                <button onclick="openInfoModal('pustaka')"
+                    class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold text-navy bg-slate-100 hover:bg-slate-200 border border-slate-300 transition">
+                    Daftar Pustaka
+                </button>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ========================================================= -->
+    <!-- MODAL: INFORMASI LABORATORIUM                             -->
+    <!-- ========================================================= -->
+    <div id="info-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-navy/60 backdrop-blur-[2px] no-print" onclick="if(event.target === this) closeInfoModal()">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-3xl w-full overflow-hidden border border-slate-300 flex flex-col max-h-[90vh]">
+            <!-- Modal Header -->
+            <div class="bg-hero-gradient px-6 py-5 text-white relative shrink-0">
+                <span class="inline-block text-[10px] font-extrabold uppercase tracking-widest px-2.5 py-0.5 rounded-md bg-vibrant text-white mb-1.5">
+                    Kredit &amp; Referensi
+                </span>
+                <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight">Informasi Laboratorium</h2>
+                <p class="text-xs sm:text-sm text-sky-100 mt-0.5">Profil pengembang, daftar pustaka, dan atribusi aset media.</p>
+                <button onclick="closeInfoModal()" aria-label="Tutup modal"
+                    class="absolute top-4 right-4 w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25 flex items-center justify-center text-white transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Modal Body -->
+            <div class="flex flex-col sm:flex-row flex-1 overflow-hidden">
+                <!-- Sidebar Tabs -->
+                <div class="sm:w-52 bg-slate-50 border-b sm:border-b-0 sm:border-r border-slate-200 p-3 flex sm:flex-col gap-1.5 overflow-x-auto shrink-0">
+                    <button id="tab-btn-profil" onclick="switchInfoTab('profil')"
+                        class="flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-bold transition whitespace-nowrap">
+                        Profil Pengembang
+                    </button>
+                    <button id="tab-btn-pustaka" onclick="switchInfoTab('pustaka')"
+                        class="flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-bold transition whitespace-nowrap">
+                        Daftar Pustaka
+                    </button>
+                    <button id="tab-btn-aset" onclick="switchInfoTab('aset')"
+                        class="flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-bold transition whitespace-nowrap">
+                        Sumber Aset
+                    </button>
+                </div>
+
+                <!-- Content Panels -->
+                <div class="flex-1 p-5 sm:p-6 overflow-y-auto space-y-4">
+                    <!-- Tab 1: Profil Pengembang -->
+                    <div id="tab-panel-profil" class="space-y-4">
+                        <div class="flex items-center gap-4">
+                            <div class="w-14 h-14 rounded-full bg-royal text-white border-2 border-cyan flex items-center justify-center font-extrabold text-lg shrink-0 shadow-sm">
+                                SA
+                            </div>
+                            <div>
+                                <span class="inline-block text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-orange-100 text-orange-800">Pengembang Media</span>
+                                <h3 class="text-lg font-extrabold text-navy mt-0.5">Subur Agung Nugroho, S.Pd.</h3>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                                <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Instansi</div>
+                                <div class="font-bold text-sm text-navy mt-1">SMP Negeri 1 Purbalingga</div>
+                            </div>
+                            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                                <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Tahun Pembuatan</div>
+                                <div class="font-bold text-sm text-navy mt-1">2027</div>
+                            </div>
+                        </div>
+
+                        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Surel Elektronik</div>
+                            <a href="mailto:suburnugroho76@guru.smp.belajar.id" class="inline-block font-bold text-sm text-royal hover:text-ocean hover:underline mt-1 break-all">
+                                suburnugroho76@guru.smp.belajar.id
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Tab 2: Daftar Pustaka (5 Referensi APA Valid) -->
+                    <div id="tab-panel-pustaka" class="hidden space-y-3">
+                        <h3 class="font-extrabold text-base text-navy">Daftar Pustaka (Format APA)</h3>
+                        <ol class="space-y-2.5 text-xs text-slate-700 leading-relaxed list-decimal pl-4">
+                            <li class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                                Grassi, P. A., Fenton, J. L., Newton, E. M., Perlner, R. A., Regenscheid, A. R., Burr, W. E., Richer, J. P., Lefkovitz, N. B., Danker, J. M., Choong, Y.-Y., Greene, K. K., &amp; Theofanos, M. F. (2017/2024). <em>Digital Identity Guidelines: Authentication and Lifecycle Management (NIST Special Publication 800-63B)</em>. National Institute of Standards and Technology.
+                                <a href="https://pages.nist.gov/800-63-3/sp800-63b.html" target="_blank" rel="noopener noreferrer" class="text-royal hover:underline font-bold ml-1">[Tautan]</a>
+                            </li>
+                            <li class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                                Badan Standar, Kurikulum, dan Asesmen Pendidikan (BSKAP). (2025). <em>Keputusan Kepala BSKAP Nomor 046/H/KR/2025 tentang Capaian Pembelajaran pada Pendidikan Anak Usia Dini, Jenjang Pendidikan Dasar, dan Jenjang Pendidikan Menengah (Mata Pelajaran Informatika Fase D)</em>. Kementerian Pendidikan Dasar dan Menengah RI.
+                                <a href="https://kurikulum.kemdikbud.go.id/" target="_blank" rel="noopener noreferrer" class="text-royal hover:underline font-bold ml-1">[Tautan]</a>
+                            </li>
+                            <li class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                                OWASP Foundation. (2024). <em>Authentication Cheat Sheet</em>. Open Worldwide Application Security Project.
+                                <a href="https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html" target="_blank" rel="noopener noreferrer" class="text-royal hover:underline font-bold ml-1">[Tautan]</a>
+                            </li>
+                            <li class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                                Stallings, W. (2023). <em>Cryptography and Network Security: Principles and Practice</em> (8th ed.). Pearson Education.
+                                <a href="https://www.pearson.com/" target="_blank" rel="noopener noreferrer" class="text-royal hover:underline font-bold ml-1">[Tautan]</a>
+                            </li>
+                            <li class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                                Badan Siber dan Sandi Negara (BSSN). (2023). <em>Panduan Keamanan Kata Sandi dan Perlindungan Akun Digital bagi Masyarakat</em>. Direktorat Keamanan Siber dan Sandi, BSSN RI.
+                                <a href="https://www.bssn.go.id/" target="_blank" rel="noopener noreferrer" class="text-royal hover:underline font-bold ml-1">[Tautan]</a>
+                            </li>
+                        </ol>
+                    </div>
+
+                    <!-- Tab 3: Sumber Aset -->
+                    <div id="tab-panel-aset" class="hidden space-y-3 text-xs text-slate-700 leading-relaxed">
+                        <h3 class="font-extrabold text-base text-navy">Sumber Aset &amp; Teknologi</h3>
+                        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                            <p><strong>1. Ikon, Ilustrasi SVG &amp; Animasi:</strong> Seluruh ikon antarmuka, ilustrasi perisai keamanan, gembok digital, serta animasi pemindai dibuat secara mandiri berbasis vektor <strong>SVG &amp; CSS/JavaScript murni</strong> tanpa menggunakan gambar eksternal berhak cipta.</p>
+                            <p><strong>2. Tipografi:</strong> Menggunakan pustaka font terbuka dari <strong>Google Fonts</strong>, yaitu <em>Plus Jakarta Sans</em> untuk teks antarmuka dan <em>JetBrains Mono</em> untuk kode, rumus, password, serta terminal simulator.</p>
+                            <p><strong>3. Mesin Simulasi:</strong> Perhitungan ruang kombinasi (N<sup>L</sup>), entropi (E = L &times; log<sub>2</sub>(N)), dan visualisasi <em>Brute Force</em> dijalankan sepenuhnya secara lokal di sisi peramban (<em>client-side</em>).</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- JAVASCRIPT ENGINE                                         -->
+    <!-- ========================================================= -->
+    <script>
+        // 1. KONFIGURASI & STATE APLIKASI
+        const STEPS = [
+            { id: 1, title: 'Beranda & Hipotesis' },
+            { id: 2, title: 'Materi & Konsep' },
+            { id: 3, title: 'Ruang Eksperimen' },
+            { id: 4, title: 'Tabel Data & Analisis' },
+            { id: 5, title: 'Laporan Akhir' }
+        ];
+
+        const CATEGORIES = {
+            cat1: {
+                id: 'cat1',
+                short: 'Kategori 1',
+                name: 'Hanya Angka',
+                desc: 'Target: 4–6 digit angka (0–9)',
+                examples: ['4829', '190527', '73910'],
+                validate: (pw) => /^[0-9]{4,6}$/.test(pw),
+                hint: 'Kategori 1 idealnya berisi 4 sampai 6 digit angka saja (0–9).'
+            },
+            cat2: {
+                id: 'cat2',
+                short: 'Kategori 2',
+                name: 'Huruf Kecil Saja',
+                desc: 'Target: 6–8 karakter huruf kecil (a–z)',
+                examples: ['kucing', 'sekolah', 'bintangx'],
+                validate: (pw) => /^[a-z]{6,8}$/.test(pw),
+                hint: 'Kategori 2 idealnya berisi 6 sampai 8 karakter huruf kecil saja (a–z).'
+            },
+            cat3: {
+                id: 'cat3',
+                short: 'Kategori 3',
+                name: 'Campuran Huruf & Angka',
+                desc: 'Target: 8 karakter (a–z, A–Z, 0–9)',
+                examples: ['Bima2027', 'Kopi79Px', 'Raja45Km'],
+                validate: (pw) => pw.length === 8 && /[a-z]/.test(pw) && /[A-Z]/.test(pw) && /[0-9]/.test(pw) && !/[^a-zA-Z0-9]/.test(pw),
+                hint: 'Kategori 3 idealnya tepat 8 karakter campuran huruf kecil, huruf besar, dan angka (tanpa simbol).'
+            },
+            cat4: {
+                id: 'cat4',
+                short: 'Kategori 4',
+                name: 'Kombinasi Lengkap + Simbol',
+                desc: 'Target: >=12 karakter (a–z, A–Z, 0–9, simbol)',
+                examples: ['Kucing!Merah#92', 'Siber@2027!Aman', 'Bintang$74Langit'],
+                validate: (pw) => pw.length >= 12 && /[a-z]/.test(pw) && /[A-Z]/.test(pw) && /[0-9]/.test(pw) && /[^a-zA-Z0-9]/.test(pw),
+                hint: 'Kategori 4 idealnya minimal 12 karakter dengan campuran huruf besar, kecil, angka, dan simbol.'
+            },
+            free: {
+                id: 'free',
+                short: 'Uji Bebas',
+                name: 'Eksplorasi Mandiri',
+                desc: 'Uji kombinasi bebas (misal: a@9! vs kucingtidur)',
+                examples: ['a@9!', 'kucingtidur', '123456'],
+                validate: () => true,
+                hint: ''
+            }
+        };
+
+        const HARDWARE = {
+            pc: { name: 'PC Biasa', rate: 1e6, label: '1 Juta/dtk (10⁶)' },
+            gpu: { name: 'GPU Gaming', rate: 1e9, label: '1 Miliar/dtk (10⁹)' },
+            super: { name: 'Superkomputer', rate: 1e11, label: '100 Miliar/dtk (10¹¹)' }
+        };
+
+        const COMMON_PATTERNS = [
+            '1234', '12345', '123456', '12345678', '123456789', '0000', '1111',
+            'password', 'qwerty', 'admin', 'rahasia', 'indonesia', 'abc123',
+            'iloveyou', '123123', 'budi', 'andi', 'siti', 'putri', 'rizky'
+        ];
+
+        const state = {
+            activeStep: 1,
+            studentName: '',
+            studentClass: '',
+            studentGroup: '',
+            hypothesis: { q1: '', reason: '', verified: '' },
+            activeCategory: 'cat1',
+            exampleIndex: 0,
+            currentPassword: '',
+            showPassword: true,
+            hardware: 'gpu',
+            records: { cat1: null, cat2: null, cat3: null, cat4: null },
+            conclusion: { rules: '', summary: '' },
+            simRunning: false,
+            simTimer: null
+        };
+
+        // 2. NAVIGASI & IDENTITAS
+        function renderStepNav() {
+            const nav = document.getElementById('step-nav');
+            nav.innerHTML = STEPS.map((step) => {
+                const isActive = state.activeStep === step.id;
+                const isDone = state.activeStep > step.id;
+                return `
+                    <li class="flex-1">
+                        <button onclick="goToStep(${step.id})"
+                            class="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold transition border ${
+                                isActive
+                                    ? 'bg-royal text-white border-royal shadow-sm'
+                                    : isDone
+                                        ? 'bg-sky-50 text-navy border-sky-300 hover:bg-sky-100'
+                                        : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-white hover:text-navy'
+                            }">
+                            <span class="w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-extrabold shrink-0 ${
+                                isActive
+                                    ? 'bg-vibrant text-white'
+                                    : isDone
+                                        ? 'bg-emerald-500 text-white'
+                                        : 'bg-slate-200 text-slate-700'
+                            }">${isDone ? '✓' : step.id}</span>
+                            <span class="truncate">${step.title}</span>
+                        </button>
+                    </li>
+                `;
+            }).join('');
+        }
+
+        function goToStep(stepId) {
+            if (state.simRunning) resetSimulation();
+            state.activeStep = stepId;
+            document.querySelectorAll('.step-section').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`step-${stepId}`).classList.remove('hidden');
+            renderStepNav();
+
+            if (stepId === 3) renderCategoryCards();
+            if (stepId === 4) renderAnalysisStep();
+            if (stepId === 5) renderReportStep();
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function updateStudentInfo() {
+            state.studentName = document.getElementById('student-name').value.trim();
+            state.studentClass = document.getElementById('student-class').value.trim();
+            state.studentGroup = document.getElementById('student-group').value.trim();
+            if (state.activeStep === 5) renderReportStep();
+        }
+
+        function updateProgressBadge() {
+            const count = Object.values(state.records).filter(Boolean).length;
+            const badge = document.getElementById('header-progress-badge');
+            badge.textContent = `${count}/4 Kategori Tercatat`;
+            if (count === 4) {
+                badge.className = 'text-xs font-bold px-3 py-1.5 rounded-lg bg-emerald-500 text-white border border-emerald-400 shadow-sm';
+            } else {
+                badge.className = 'text-xs font-bold px-3 py-1.5 rounded-lg bg-white/15 text-white border border-white/25 backdrop-blur-sm';
+            }
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = type === 'success'
+                ? 'bg-emerald-600 text-white border border-emerald-400'
+                : 'bg-vibrant text-white border border-orange-300';
+            toast.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-bold flex items-center gap-2 transition-all duration-300 ${colors}`;
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // 3. HIPOTESIS & KESIMPULAN
+        function saveHypothesis() {
+            const q1 = document.querySelector('input[name="hyp-q1"]:checked');
+            state.hypothesis.q1 = q1 ? q1.value : '';
+            state.hypothesis.reason = document.getElementById('hyp-reason').value;
+        }
+
+        function saveConclusion() {
+            const verified = document.querySelector('input[name="hyp-status"]:checked');
+            state.hypothesis.verified = verified ? verified.value : '';
+            state.conclusion.rules = document.getElementById('conclusion-rules').value;
+            state.conclusion.summary = document.getElementById('conclusion-summary').value;
+        }
+
+        // 4. MESIN ANALISIS PASSWORD
+        function analyzePassword(pw, hardwareKey = state.hardware) {
+            const L = pw.length;
+            const hasNum = /[0-9]/.test(pw);
+            const hasLower = /[a-z]/.test(pw);
+            const hasUpper = /[A-Z]/.test(pw);
+            const hasSym = /[^a-zA-Z0-9]/.test(pw);
+
+            let N = 0;
+            if (hasNum) N += 10;
+            if (hasLower) N += 26;
+            if (hasUpper) N += 26;
+            if (hasSym) N += 32;
+
+            // Deteksi pola umum / Dictionary Attack
+            const lowerPw = pw.toLowerCase();
+            let isCommon = false;
+            let commonReason = '';
+            if (L > 0) {
+                if (COMMON_PATTERNS.includes(lowerPw)) {
+                    isCommon = true;
+                    commonReason = `Password "${pw}" ada di daftar kata sandi paling umum. Peretas dapat membobolnya secara instan (< 1 milidetik) dengan Dictionary Attack.`;
+                } else if (/^(.)\1{2,}$/.test(pw)) {
+                    isCommon = true;
+                    commonReason = `Password hanya mengulang karakter "${pw[0]}". Pola berulang langsung ditebak oleh program peretas.`;
+                } else if (/^(0123|1234|2345|3456|4567|5678|6789|9876|8765)/.test(pw)) {
+                    isCommon = true;
+                    commonReason = `Password "${pw}" mengandung urutan angka berurutan yang sangat mudah ditebak.`;
+                } else if (/^(0[1-9]|[12][0-9]|3[01])(0[1-9]|1[0-2])(19|20)\d{2}$/.test(pw)) {
+                    isCommon = true;
+                    commonReason = `Password "${pw}" menyerupai format tanggal lahir (DDMMYYYY) yang sangat rentan terhadap Dictionary Attack.`;
+                }
+            }
+
+            const entropy = (L > 0 && N > 0) ? (L * Math.log2(N)) : 0;
+            const combinations = (L > 0 && N > 0) ? Math.pow(N, L) : 0;
+            const rate = HARDWARE[hardwareKey].rate;
+            const seconds = combinations / rate;
+
+            // Klasifikasi status keamanan berkontras tinggi
+            let strength = { label: 'Belum ada input', barClass: 'bg-slate-300', percent: 0, badgeClass: 'bg-slate-100 text-slate-500 border border-slate-200' };
+            if (L > 0) {
+                if (isCommon || entropy < 28) {
+                    strength = { label: 'Sangat Lemah', barClass: 'bg-red-600', percent: 20, badgeClass: 'bg-red-100 text-red-700 border border-red-300' };
+                } else if (entropy < 36) {
+                    strength = { label: 'Lemah', barClass: 'bg-red-500', percent: 38, badgeClass: 'bg-red-100 text-red-700 border border-red-300' };
+                } else if (entropy < 60) {
+                    strength = { label: 'Sedang', barClass: 'bg-amber-500', percent: 62, badgeClass: 'bg-amber-100 text-amber-800 border border-amber-300' };
+                } else if (entropy < 80) {
+                    strength = { label: 'Kuat', barClass: 'bg-emerald-500', percent: 84, badgeClass: 'bg-emerald-100 text-emerald-800 border border-emerald-300' };
+                } else {
+                    strength = { label: 'Sangat Kuat', barClass: 'bg-ocean', percent: 100, badgeClass: 'bg-sky-100 text-ocean border border-sky-300' };
+                }
+            }
+
+            return {
+                L, N, hasNum, hasLower, hasUpper, hasSym,
+                isCommon, commonReason, entropy, combinations, seconds,
+                formattedComb: formatCombinations(combinations),
+                formattedTime: L === 0 ? '-' : (isCommon ? '< 1 milidetik (Instan - Pola Umum)' : formatDuration(seconds)),
+                strength
+            };
+        }
+
+        function formatCombinations(num) {
+            if (!num || num === 0) return '-';
+            if (num < 1e6) return Math.round(num).toLocaleString('id-ID');
+            if (num < 1e9) return (num / 1e6).toFixed(2) + ' Juta';
+            if (num < 1e12) return (num / 1e9).toFixed(2) + ' Miliar';
+            if (num < 1e15) return (num / 1e12).toFixed(2) + ' Triliun';
+            return num.toExponential(2).replace('e+', ' × 10^');
+        }
+
+        function formatDuration(sec) {
+            if (sec < 0.001) return '< 1 milidetik (Instan)';
+            if (sec < 1) return `${Math.round(sec * 1000)} milidetik`;
+            if (sec < 60) return `${sec.toFixed(1)} detik`;
+            const min = sec / 60;
+            if (min < 60) return `${min.toFixed(1)} menit`;
+            const hrs = min / 60;
+            if (hrs < 24) return `${hrs.toFixed(1)} jam`;
+            const days = hrs / 24;
+            if (days < 365) return `${Math.round(days)} hari`;
+            const years = days / 365.25;
+            if (years < 1000) return `${Math.round(years).toLocaleString('id-ID')} tahun`;
+            if (years < 1e6) return `${(years / 1000).toFixed(1)} ribu tahun`;
+            if (years < 1e9) return `${(years / 1e6).toFixed(1)} juta tahun`;
+            if (years < 13.8e9) return `${(years / 1e9).toFixed(1)} miliar tahun`;
+            return 'Miliaran tahun (Melampaui usia alam semesta)';
+        }
+
+        // 5. UI EKSPERIMEN & KATEGORI
+        function renderCategoryCards() {
+            const container = document.getElementById('category-cards');
+            const keys = ['cat1', 'cat2', 'cat3', 'cat4'];
+
+            container.innerHTML = keys.map(key => {
+                const cat = CATEGORIES[key];
+                const isSelected = state.activeCategory === key;
+                const isRecorded = Boolean(state.records[key]);
+                return `
+                    <button onclick="selectCategory('${key}')"
+                        class="text-left p-3.5 rounded-xl border-2 transition ${
+                            isSelected
+                                ? 'border-royal bg-blue-50 shadow-sm'
+                                : 'border-slate-200 bg-white hover:border-cyan'
+                        }">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-[11px] font-extrabold uppercase tracking-wider ${isSelected ? 'text-royal' : 'text-slate-500'}">${cat.short}</span>
+                            ${isRecorded
+                                ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500 text-white">✓ Tercatat</span>`
+                                : `<span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-500 border border-slate-200">Belum diuji</span>`
+                            }
+                        </div>
+                        <div class="font-extrabold text-sm text-navy mt-1">${cat.name}</div>
+                        <div class="text-xs text-slate-600 mt-0.5">${cat.desc}</div>
+                    </button>
+                `;
+            }).join('');
+
+            const freeBtn = document.getElementById('btn-cat-free');
+            if (state.activeCategory === 'free') {
+                freeBtn.className = 'self-start sm:self-auto px-3.5 py-1.5 rounded-lg text-xs font-bold border border-vibrant bg-vibrant text-white shadow-sm transition';
+            } else {
+                freeBtn.className = 'self-start sm:self-auto px-3.5 py-1.5 rounded-lg text-xs font-bold border border-orange-300 bg-orange-50 text-orange-800 hover:bg-orange-100 transition';
+            }
+
+            const active = CATEGORIES[state.activeCategory];
+            document.getElementById('active-cat-title').textContent = `${active.short}: ${active.name}`;
+            document.getElementById('active-cat-desc').textContent = active.desc;
+        }
+
+        function selectCategory(catId) {
+            if (state.simRunning) resetSimulation();
+            state.activeCategory = catId;
+            state.exampleIndex = 0;
+            hideValidationBox();
+            renderCategoryCards();
+        }
+
+        function fillQuickExample() {
+            if (state.simRunning) resetSimulation();
+            const cat = CATEGORIES[state.activeCategory];
+            const example = cat.examples[state.exampleIndex % cat.examples.length];
+            state.exampleIndex++;
+            document.getElementById('password-input').value = example;
+            handlePasswordInput();
+        }
+
+        function togglePasswordVisibility() {
+            state.showPassword = !state.showPassword;
+            document.getElementById('password-input').type = state.showPassword ? 'text' : 'password';
+            document.getElementById('eye-icon-open').classList.toggle('hidden', !state.showPassword);
+            document.getElementById('eye-icon-closed').classList.toggle('hidden', state.showPassword);
+        }
+
+        function handleHardwareChange() {
+            state.hardware = document.getElementById('hardware-select').value;
+            handlePasswordInput();
+        }
+
+        function handlePasswordInput() {
+            if (state.simRunning) resetSimulation();
+            hideValidationBox();
+            const pw = document.getElementById('password-input').value;
+            state.currentPassword = pw;
+            const res = analyzePassword(pw);
+
+            toggleBadge('badge-num', res.hasNum);
+            toggleBadge('badge-lower', res.hasLower);
+            toggleBadge('badge-upper', res.hasUpper);
+            toggleBadge('badge-sym', res.hasSym);
+            toggleBadge('badge-len12', res.L >= 12);
+
+            const warnBox = document.getElementById('common-warning');
+            if (res.isCommon) {
+                warnBox.classList.remove('hidden');
+                document.getElementById('common-warning-text').textContent = res.commonReason;
+            } else {
+                warnBox.classList.add('hidden');
+            }
+
+            document.getElementById('metric-length').textContent = res.L;
+            document.getElementById('metric-charset').textContent = res.N;
+            document.getElementById('metric-combinations').textContent = res.formattedComb;
+            document.getElementById('metric-entropy').textContent = `${res.entropy.toFixed(1)} bit`;
+            document.getElementById('metric-time').textContent = res.formattedTime;
+            document.getElementById('metric-hardware-note').textContent = `@ ${HARDWARE[state.hardware].label}`;
+
+            const bar = document.getElementById('strength-bar');
+            const label = document.getElementById('strength-label');
+            bar.style.width = `${res.strength.percent}%`;
+            bar.className = `h-full transition-all duration-300 rounded-full ${res.strength.barClass}`;
+            label.textContent = res.strength.label;
+            label.className = `text-xs font-bold px-2.5 py-1 rounded-md ${res.strength.badgeClass}`;
+        }
+
+        function toggleBadge(id, active) {
+            const el = document.getElementById(id);
+            el.className = active
+                ? 'text-xs font-bold px-2.5 py-1 rounded-lg bg-sky-100 text-ocean border border-sky-400 transition'
+                : 'text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-400 border border-slate-200 transition';
+        }
+
+        // 6. SIMULATOR CRACKING VISUALIZER
+        function appendLog(text, colorClass = 'text-sky-300') {
+            const log = document.getElementById('sim-log');
+            const line = document.createElement('div');
+            line.className = colorClass;
+            line.textContent = `> ${text}`;
+            log.appendChild(line);
+            log.scrollTop = log.scrollHeight;
+        }
+
+        function resetSimulation() {
+            if (state.simTimer) {
+                clearInterval(state.simTimer);
+                state.simTimer = null;
+            }
+            state.simRunning = false;
+            const pill = document.getElementById('sim-status-pill');
+            pill.textContent = 'STANDBY';
+            pill.className = 'font-mono text-[11px] font-bold px-2.5 py-0.5 rounded-md bg-slate-800 text-sky-300 border border-slate-700';
+            document.getElementById('sim-guess-display').textContent = '[ SIAP DIUJI ]';
+            document.getElementById('sim-guess-display').className = 'font-mono text-2xl sm:text-3xl font-bold tracking-widest text-white break-all min-h-[40px] flex items-center justify-center';
+            document.getElementById('sim-sub-status').textContent = 'Ketik password lalu tekan tombol "Mulai Simulasi Retas"';
+            document.getElementById('sim-attempts').textContent = '0';
+            document.getElementById('sim-percent').textContent = '0%';
+            document.getElementById('sim-progress-bar').style.width = '0%';
+            document.getElementById('sim-progress-bar').className = 'h-full w-0 bg-sky-400 transition-all duration-150';
+            document.getElementById('sim-result-banner').classList.add('hidden');
+            document.getElementById('sim-log').innerHTML = '<div class="text-slate-400">&gt; Simulator siap. Pilih kategori dan masukkan kata sandi uji.</div>';
+            const btnStart = document.getElementById('btn-start-sim');
+            btnStart.disabled = false;
+            btnStart.classList.remove('opacity-50', 'cursor-not-allowed');
+        }
+
+        function startSimulation() {
+            const pw = state.currentPassword;
+            if (!pw) {
+                showToast('Ketik password uji terlebih dahulu!', 'warning');
+                document.getElementById('password-input').focus();
+                return;
+            }
+
+            resetSimulation();
+            state.simRunning = true;
+            const res = analyzePassword(pw);
+            const hw = HARDWARE[state.hardware];
+
+            const btnStart = document.getElementById('btn-start-sim');
+            btnStart.disabled = true;
+            btnStart.classList.add('opacity-50', 'cursor-not-allowed');
+
+            const pill = document.getElementById('sim-status-pill');
+            pill.textContent = 'RUNNING...';
+            pill.className = 'font-mono text-[11px] font-bold px-2.5 py-0.5 rounded-md bg-amber-500/20 text-amber-300 border border-amber-400/50';
+
+            document.getElementById('sim-log').innerHTML = '';
+            appendLog(`Memulai simulasi pada target (${res.L} karakter, N=${res.N})...`, 'text-white');
+            appendLog(`Perangkat: ${hw.name} (${hw.label})`, 'text-sky-400');
+
+            const willCrack = res.isCommon || res.seconds <= 3600 || res.entropy < 36;
+            const charsPool = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*';
+            const totalTicks = willCrack ? 46 : 62;
+            let tick = 0;
+
+            state.simTimer = setInterval(() => {
+                tick++;
+                const ratio = tick / totalTicks;
+
+                if (willCrack) {
+                    const revealed = Math.floor(ratio * pw.length);
+                    let display = '';
+                    for (let i = 0; i < pw.length; i++) {
+                        display += (i < revealed) ? pw[i] : charsPool[Math.floor(Math.random() * charsPool.length)];
+                    }
+                    document.getElementById('sim-guess-display').textContent = display;
+                    document.getElementById('sim-sub-status').textContent = res.isCommon
+                        ? 'Menjalankan Dictionary Attack (kata umum)...'
+                        : 'Mencocokkan kombinasi karakter secara cepat...';
+
+                    const virtualAttempts = Math.max(1, Math.floor(res.combinations * ratio));
+                    document.getElementById('sim-attempts').textContent = formatCombinations(virtualAttempts);
+                    const pct = Math.min(100, Math.round(ratio * 100));
+                    document.getElementById('sim-percent').textContent = `${pct}%`;
+                    document.getElementById('sim-progress-bar').style.width = `${pct}%`;
+                    document.getElementById('sim-progress-bar').className = 'h-full bg-red-500 transition-all duration-75';
+
+                    if (tick === 16) appendLog('Ruang kombinasi kecil, pencarian dipercepat...', 'text-amber-300');
+                    if (tick === 32) appendLog('Pola cocok ditemukan! Menyelesaikan retasan...', 'text-red-400');
+
+                    if (tick >= totalTicks) {
+                        clearInterval(state.simTimer);
+                        state.simRunning = false;
+                        btnStart.disabled = false;
+                        btnStart.classList.remove('opacity-50', 'cursor-not-allowed');
+
+                        document.getElementById('sim-guess-display').textContent = pw;
+                        document.getElementById('sim-guess-display').className = 'font-mono text-2xl sm:text-3xl font-bold tracking-widest text-red-400 break-all min-h-[40px] flex items-center justify-center';
+                        pill.textContent = 'TERJEBOL';
+                        pill.className = 'font-mono text-[11px] font-bold px-2.5 py-0.5 rounded-md bg-red-500 text-white';
+
+                        const banner = document.getElementById('sim-result-banner');
+                        banner.className = 'rounded-xl p-4 border border-red-500/60 bg-red-500/15 text-red-100 font-mono text-xs leading-relaxed';
+                        document.getElementById('sim-result-title').textContent = 'STATUS: TERJEBOL (PASSWORD LEMAH)';
+                        document.getElementById('sim-result-desc').textContent = `Password "${pw}" berhasil ditemukan. Estimasi waktu retas di ${hw.name}: ${res.formattedTime}.`;
+                        banner.classList.remove('hidden');
+                        appendLog(`BERHASIL DIBOBOL: "${pw}" (${res.formattedTime})`, 'text-red-400 font-bold');
+                    }
+                } else {
+                    let randomStr = '';
+                    for (let i = 0; i < Math.min(pw.length, 16); i++) {
+                        randomStr += charsPool[Math.floor(Math.random() * charsPool.length)];
+                    }
+                    document.getElementById('sim-guess-display').textContent = randomStr;
+                    document.getElementById('sim-sub-status').textContent = 'Menguji jutaan kombinasi acak per detik...';
+
+                    const simulatedAttempts = Math.floor(tick * (hw.rate * 0.06));
+                    document.getElementById('sim-attempts').textContent = formatCombinations(simulatedAttempts);
+                    const realPct = (simulatedAttempts / res.combinations) * 100;
+                    const displayPct = realPct < 0.000001 ? '< 0.000001%' : `${realPct.toFixed(6)}%`;
+                    document.getElementById('sim-percent').textContent = displayPct;
+                    document.getElementById('sim-progress-bar').style.width = `${Math.min(12, Math.max(2, tick / 6))}%`;
+                    document.getElementById('sim-progress-bar').className = 'h-full bg-emerald-400 transition-all duration-100';
+
+                    if (tick === 22) appendLog(`Telah menguji ${formatCombinations(simulatedAttempts)} kombinasi... belum cocok.`, 'text-sky-300');
+                    if (tick === 44) appendLog('Ruang kunci terlalu besar! Progres masih sangat kecil.', 'text-amber-300');
+
+                    if (tick >= totalTicks) {
+                        clearInterval(state.simTimer);
+                        state.simRunning = false;
+                        btnStart.disabled = false;
+                        btnStart.classList.remove('opacity-50', 'cursor-not-allowed');
+
+                        pill.textContent = 'AMAN / BERTAHAN';
+                        pill.className = 'font-mono text-[11px] font-bold px-2.5 py-0.5 rounded-md bg-emerald-500 text-white';
+
+                        const banner = document.getElementById('sim-result-banner');
+                        banner.className = 'rounded-xl p-4 border border-emerald-400/60 bg-emerald-500/15 text-emerald-100 font-mono text-xs leading-relaxed';
+                        document.getElementById('sim-result-title').textContent = 'STATUS: BERTAHAN (GAGAL DITEMBUS CEPAT)';
+                        document.getElementById('sim-result-desc').textContent = `Setelah ${formatCombinations(simulatedAttempts)} percobaan (${displayPct} dari ${res.formattedComb}), password belum tertembus. Estimasi waktu: ${res.formattedTime}.`;
+                        banner.classList.remove('hidden');
+                        appendLog(`Simulasi dihentikan. Estimasi waktu retas: ${res.formattedTime}.`, 'text-emerald-300 font-bold');
+                    }
+                }
+            }, 60);
+        }
+
+        // 7. PENCATATAN DATA
+        function attemptRecordResult() {
+            const pw = state.currentPassword;
+            if (!pw) {
+                showToast('Ketik password terlebih dahulu sebelum mencatat!', 'warning');
+                return;
+            }
+            if (state.activeCategory === 'free') {
+                showToast('Mode Uji Bebas hanya untuk eksplorasi. Pilih Kategori 1–4 untuk mencatat ke tabel.', 'warning');
+                return;
+            }
+            const cat = CATEGORIES[state.activeCategory];
+            if (!cat.validate(pw)) {
+                document.getElementById('record-validation-msg').textContent = `Catatan: ${cat.hint} Password "${pw}" sedikit berbeda dari target kategori ini. Tetap catat?`;
+                document.getElementById('record-validation-box').classList.remove('hidden');
+                return;
+            }
+            saveRecord(state.activeCategory, pw);
+        }
+
+        function confirmRecordAnyway() {
+            hideValidationBox();
+            saveRecord(state.activeCategory, state.currentPassword);
+        }
+
+        function hideValidationBox() {
+            document.getElementById('record-validation-box').classList.add('hidden');
+        }
+
+        function saveRecord(catKey, pw) {
+            const res = analyzePassword(pw);
+            state.records[catKey] = {
+                categoryKey: catKey,
+                categoryName: `${CATEGORIES[catKey].short}: ${CATEGORIES[catKey].name}`,
+                password: pw,
+                L: res.L,
+                N: res.N,
+                entropy: Number(res.entropy.toFixed(1)),
+                time: res.formattedTime,
+                hardware: HARDWARE[state.hardware].name,
+                statusLabel: res.strength.label,
+                statusBadge: res.strength.badgeClass
+            };
+            updateProgressBadge();
+            renderCategoryCards();
+            const count = Object.values(state.records).filter(Boolean).length;
+            showToast(`Data ${CATEGORIES[catKey].short} berhasil dicatat (${count}/4).`, 'success');
+        }
+
+        function deleteRecord(catKey) {
+            state.records[catKey] = null;
+            updateProgressBadge();
+            renderAnalysisStep();
+            showToast(`Data ${CATEGORIES[catKey].short} dihapus.`, 'warning');
+        }
+
+        function resetAllRecords() {
+            state.records = { cat1: null, cat2: null, cat3: null, cat4: null };
+            updateProgressBadge();
+            renderAnalysisStep();
+            showToast('Seluruh data uji telah direset.', 'warning');
+        }
+
+        // 8. RENDER ANALISIS & LAPORAN
+        function getBarColorByEntropy(val) {
+            if (val < 36) return 'bg-red-500';
+            if (val < 60) return 'bg-amber-500';
+            if (val < 80) return 'bg-emerald-500';
+            return 'bg-ocean';
+        }
+
+        function renderAnalysisStep() {
+            const tbody = document.getElementById('analysis-table-body');
+            const chart = document.getElementById('entropy-chart');
+            const keys = ['cat1', 'cat2', 'cat3', 'cat4'];
+
+            tbody.innerHTML = keys.map(key => {
+                const rec = state.records[key];
+                const cat = CATEGORIES[key];
+                if (!rec) {
+                    return `
+                        <tr class="text-slate-400 bg-slate-50/70">
+                            <td class="py-3 px-3 font-bold text-slate-600">${cat.short}: ${cat.name}</td>
+                            <td colspan="7" class="py-3 px-3 text-xs italic">Belum ada data untuk kategori ini.</td>
+                            <td class="py-3 px-3 text-center">
+                                <button onclick="selectCategory('${key}'); goToStep(3);" class="text-xs font-bold text-royal hover:underline">Uji</button>
+                            </td>
+                        </tr>
+                    `;
+                }
+                return `
+                    <tr class="hover:bg-slate-50 transition">
+                        <td class="py-3 px-3 font-bold text-navy">${rec.categoryName}</td>
+                        <td class="py-3 px-3 font-mono text-xs text-slate-800 font-semibold">${escapeHtml(rec.password)}</td>
+                        <td class="py-3 px-3 text-center font-mono">${rec.L}</td>
+                        <td class="py-3 px-3 text-center font-mono">${rec.N}</td>
+                        <td class="py-3 px-3 text-center font-mono font-bold text-royal">${rec.entropy} bit</td>
+                        <td class="py-3 px-3 text-xs text-slate-600">${rec.hardware}</td>
+                        <td class="py-3 px-3 text-xs font-bold text-navy">${rec.time}</td>
+                        <td class="py-3 px-3 text-center">
+                            <span class="inline-block text-[11px] font-bold px-2 py-0.5 rounded-md ${rec.statusBadge}">${rec.statusLabel}</span>
+                        </td>
+                        <td class="py-3 px-3 text-center">
+                            <button onclick="deleteRecord('${key}')" class="text-xs font-bold text-red-600 hover:underline">Hapus</button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            const maxEntropy = Math.max(85, ...keys.map(k => state.records[k] ? state.records[k].entropy : 0));
+            chart.innerHTML = keys.map(key => {
+                const rec = state.records[key];
+                const cat = CATEGORIES[key];
+                const val = rec ? rec.entropy : 0;
+                const pct = Math.min(100, (val / maxEntropy) * 100);
+                const barColor = !rec ? 'bg-slate-200' : getBarColorByEntropy(val);
+                return `
+                    <div>
+                        <div class="flex justify-between text-xs font-bold mb-1">
+                            <span class="text-navy">${cat.short}: ${cat.name}</span>
+                            <span class="font-mono ${rec ? 'text-royal' : 'text-slate-400'}">${rec ? val + ' bit' : 'Belum diuji'}</span>
+                        </div>
+                        <div class="w-full h-3.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
+                            <div class="h-full ${barColor} rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            const ref = document.getElementById('hypothesis-reflection');
+            const h = state.hypothesis;
+            const q1Text = h.q1 === 'A'
+                ? '(A) Password pendek dengan simbol rumit (a@9!, 4 karakter)'
+                : h.q1 === 'B'
+                    ? '(B) Password panjang huruf kecil saja (kucingtidur, 11 karakter)'
+                    : 'Belum dipilih';
+            ref.innerHTML = `
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                    <div class="text-xs text-slate-500 font-bold">Pilihan Dugaan Awalmu:</div>
+                    <div class="font-bold text-navy mt-0.5">${q1Text}</div>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                    <div class="text-xs text-slate-500 font-bold">Alasan Awalmu:</div>
+                    <div class="text-slate-700 mt-0.5 italic">"${escapeHtml(h.reason || 'Belum diisi')}"</div>
+                </div>
+            `;
+        }
+
+        function renderReportStep() {
+            document.getElementById('rep-name').textContent = state.studentName || '(Belum diisi)';
+            document.getElementById('rep-class').textContent = state.studentClass || '(Belum diisi)';
+            document.getElementById('rep-group').textContent = state.studentGroup || '(Belum diisi)';
+            document.getElementById('rep-sign-name').textContent = state.studentName || '................................';
+
+            const today = new Date().toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+            document.getElementById('rep-date').textContent = today;
+            document.getElementById('rep-date-short').textContent = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+
+            const h = state.hypothesis;
+            const q1Text = h.q1 === 'A'
+                ? '(A) Password pendek dengan simbol rumit (a@9!)'
+                : h.q1 === 'B'
+                    ? '(B) Password panjang huruf kecil saja (kucingtidur)'
+                    : '-';
+            document.getElementById('rep-hypothesis').innerHTML = `
+                <div>1. Dugaan awal lebih kuat: <strong>${q1Text}</strong></div>
+                <div>2. Alasan dugaan awal: <em>"${escapeHtml(h.reason || '-')}"</em></div>
+                <div>3. Status verifikasi hipotesis: <strong>${h.verified || 'Belum dipilih'}</strong></div>
+            `;
+
+            const keys = ['cat1', 'cat2', 'cat3', 'cat4'];
+            document.getElementById('rep-table-body').innerHTML = keys.map(key => {
+                const rec = state.records[key];
+                const cat = CATEGORIES[key];
+                if (!rec) {
+                    return `
+                        <tr>
+                            <td class="p-2 border border-slate-300 font-bold">${cat.short}: ${cat.name}</td>
+                            <td colspan="6" class="p-2 border border-slate-300 italic text-slate-400">Belum diuji</td>
+                        </tr>
+                    `;
+                }
+                return `
+                    <tr>
+                        <td class="p-2 border border-slate-300 font-bold">${rec.categoryName}</td>
+                        <td class="p-2 border border-slate-300 font-mono">${escapeHtml(rec.password)}</td>
+                        <td class="p-2 border border-slate-300 text-center font-mono">${rec.L}</td>
+                        <td class="p-2 border border-slate-300 text-center font-mono">${rec.N}</td>
+                        <td class="p-2 border border-slate-300 text-center font-mono font-bold">${rec.entropy} bit</td>
+                        <td class="p-2 border border-slate-300">${rec.time} (${rec.hardware})</td>
+                        <td class="p-2 border border-slate-300 text-center font-bold">${rec.statusLabel}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            const maxEntropy = Math.max(85, ...keys.map(k => state.records[k] ? state.records[k].entropy : 0));
+            document.getElementById('rep-entropy-chart').innerHTML = keys.map(key => {
+                const rec = state.records[key];
+                const cat = CATEGORIES[key];
+                const val = rec ? rec.entropy : 0;
+                const pct = Math.min(100, (val / maxEntropy) * 100);
+                const barColor = !rec ? 'bg-slate-200' : getBarColorByEntropy(val);
+                return `
+                    <div>
+                        <div class="flex justify-between text-[11px] font-bold mb-1">
+                            <span class="text-navy">${cat.short}: ${cat.name}</span>
+                            <span class="font-mono text-navy">${rec ? val + ' bit' : 'Belum diuji'}</span>
+                        </div>
+                        <div class="w-full h-3 bg-white rounded-full overflow-hidden border border-slate-200">
+                            <div class="h-full ${barColor} rounded-full" style="width: ${pct}%"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            document.getElementById('rep-rules').textContent = state.conclusion.rules.trim() || '(Belum diisi oleh siswa)';
+            document.getElementById('rep-summary').textContent = state.conclusion.summary.trim() || '(Belum diisi oleh siswa)';
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        // 9. MODAL INFORMASI LABORATORIUM
+        function openInfoModal(tab = 'profil') {
+            const modal = document.getElementById('info-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            switchInfoTab(tab);
+        }
+
+        function closeInfoModal() {
+            const modal = document.getElementById('info-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function switchInfoTab(tab) {
+            ['profil', 'pustaka', 'aset'].forEach(t => {
+                const btn = document.getElementById(`tab-btn-${t}`);
+                const panel = document.getElementById(`tab-panel-${t}`);
+                if (t === tab) {
+                    btn.className = 'flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-bold transition whitespace-nowrap bg-royal text-white shadow-sm';
+                    panel.classList.remove('hidden');
+                } else {
+                    btn.className = 'flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-bold transition whitespace-nowrap text-slate-600 hover:bg-slate-200/70';
+                    panel.classList.add('hidden');
+                }
+            });
+        }
+
+        // 10. INISIALISASI
+        window.onload = function () {
+            renderStepNav();
+            renderCategoryCards();
+            updateProgressBadge();
+        };
+    </script>
+</body>
+</html>

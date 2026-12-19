@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="id" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Lab Maya: Kekuatan Password &amp; Simulasi Brute Force</title>
+    <meta
+      name="description"
+      content="Laboratorium virtual Informatika Fase D SMP Negeri 1 Purbalingga untuk menguji kekuatan password, entropi, dan simulasi Brute Force secara interaktif."
+    />
+    <meta property="og:title" content="Lab Maya: Kekuatan Password &amp; Simulasi Brute Force" />
+    <meta
+      property="og:description"
+      content="Laboratorium virtual Informatika Fase D SMP Negeri 1 Purbalingga untuk menguji kekuatan password, entropi, dan simulasi Brute Force secara interaktif."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="preload"
+      as="image"
+      href="/assets/images/developer_avatar.jpg"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('lab_maya_theme_v1');
+          if (saved === 'light') {
+            document.documentElement.classList.remove('dark');
+          } else {
+            document.documentElement.classList.add('dark');
+          }
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body class="antialiased">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

@@ -1,0 +1,6 @@
+{
+  "name": "Lab Maya: Kekuatan Password & Simulasi Brute Force",
+  "description": "Laboratorium virtual Informatika bernuansa cyber dark neon cyan untuk menguji kekuatan kata sandi, entropi, dan simulasi brute force.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
